@@ -29,8 +29,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Affine: 0.55
-    - _Cull: 2
+    - _Affine: 0
+    - _Cull: 0
     - _Cutoff: 0
     - _FogScale: 1
     - _Snow: 0

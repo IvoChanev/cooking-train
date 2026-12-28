@@ -9,3 +9,4 @@
 *.jpg binary
 *.wav binary
 *.ttf binary
+*.bytes binary

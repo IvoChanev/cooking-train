@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -29,6 +30,12 @@ namespace CookingTrain.EditorTools
                 s.uv.Add(fit ? new Vector2(fx, fy) : uv0 + new Vector2(fx * a.magnitude, fy * b.magnitude) * k);
             }
             for (int y = 0; y < ny; y++) for (int x = 0; x < nx; x++) { int i = start + y * (nx + 1) + x; s.t.AddRange(new[] { i, i + nx + 1, i + 1, i + 1, i + nx + 1, i + nx + 2 }); }
+        }
+
+        /// <summary>One four-cornered patch with its own piece of a picture. Corners: bottom left, bottom right, top left, top right.</summary>
+        public void Patch(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Rect uv, Material m)
+        {
+            var s = For(m); int i = s.v.Count; var n = M.MultiplyVector(Vector3.Cross(c - a, b - a)).normalized; if (n.y < 0) n = -n; foreach (var p in new[] { a, b, c, d }) { s.v.Add(M.MultiplyPoint3x4(p)); s.n.Add(n); s.c.Add(Tint); } s.uv.AddRange(new[] { uv.min, new Vector2(uv.xMax, uv.yMin), new Vector2(uv.xMin, uv.yMax), uv.max }); s.t.AddRange(new[] { i, i + 2, i + 1, i + 1, i + 2, i + 3 });
         }
 
         /// <summary>faces: any of L R D U B F (left, right, down, up, back, front). Empty means all six.</summary>
@@ -100,6 +107,55 @@ namespace CookingTrain.EditorTools
                 var p = o + dir * h.xMin + up * h.yMin; Vector3 w = dir * h.width, hg = up * h.height, t = nrm * thick;
                 Quad(p + t, -t, hg, inside); Quad(p + w, t, hg, inside); Quad(p + hg, w, t, inside); if (h.yMin > .01f) Quad(p + t, w, -t, inside);
             }
+        }
+
+        /// <summary>Adds a scanned model at the current matrix. Parts are looked up as m_name, m_name_1 and so on, unless named here.</summary>
+        public void Scan(string model, Func<string, Material> mat, params string[] names)
+        {
+            foreach (var p in ModelBytes.Load(model).parts)
+            {
+                bool plain = int.TryParse(p.mat, out int k); string n = plain ? k < names.Length && names[k] != null ? names[k] : "m_" + model + (k > 0 ? "_" + k : "") : p.mat; if (n == "") continue;
+                var s = For(mat(n)); int o = s.v.Count; bool flip = M.determinant < 0;
+                for (int i = 0; i < p.v.Length; i++) { s.v.Add(M.MultiplyPoint3x4(p.v[i])); s.n.Add(M.MultiplyVector(p.n[i]).normalized); s.uv.Add(p.uv[i]); s.c.Add((Color)p.c[i] * Tint); }
+                for (int i = 0; i < p.t.Length; i += 3) { s.t.Add(o + p.t[i]); s.t.Add(o + p.t[i + (flip ? 2 : 1)]); s.t.Add(o + p.t[i + (flip ? 1 : 2)]); }
+            }
+        }
+
+        /// <summary>Skin between rows of points, all the same length. Texture runs in metres along and across. Normals are smoothed over the surface.</summary>
+        public void Loft(IReadOnlyList<Vector3[]> rows, Material m, bool closed = false, bool flip = false, float tile = 0)
+        {
+            var s = For(m); float k = tile > 0 ? tile : Tiling.TryGetValue(m, out var q) ? q : 1f; int R = rows.Count, C = rows[0].Length, W = closed ? C + 1 : C, start = s.v.Count; var n = new Vector3[R * W]; Vector3 P(int r, int c) => rows[r][c % C];
+            for (int r = 0; r < R - 1; r++) for (int c = 0; c < W - 1; c++) { var a = P(r, c); var b = P(r, c + 1); var d = P(r + 1, c); var e = P(r + 1, c + 1); var fn = Vector3.Cross(e - a, b - d); if (flip) fn = -fn; foreach (var i in new[] { r * W + c, r * W + c + 1, (r + 1) * W + c, (r + 1) * W + c + 1 }) n[i] += fn; }
+            if (closed) for (int r = 0; r < R; r++) { var j = n[r * W] + n[r * W + W - 1]; n[r * W] = n[r * W + W - 1] = j; }
+            var v = new float[W]; for (int r = 0; r < R; r++) { float u = 0; for (int c = 0; c < W; c++) { if (c > 0) u += (P(r, c) - P(r, c - 1)).magnitude; if (r > 0) v[c] += (P(r, c) - P(r - 1, c)).magnitude; s.v.Add(M.MultiplyPoint3x4(P(r, c))); s.n.Add(M.MultiplyVector(n[r * W + c]).normalized); s.uv.Add(new Vector2(u, v[c]) * k); s.c.Add(Tint); } }
+            for (int r = 0; r < R - 1; r++) for (int c = 0; c < W - 1; c++) { int i = start + r * W + c; if (flip) s.t.AddRange(new[] { i, i + 1, i + W, i + 1, i + W + 1, i + W }); else s.t.AddRange(new[] { i, i + W, i + 1, i + 1, i + W, i + W + 1 }); }
+        }
+
+        /// <summary>Spins an outline (radius, height) about local +Y. Give the outline outside first and then back up the inside, and the walls have real thickness.</summary>
+        public void Lathe(Vector3 c, int sides, Material m, Vector3 euler, params Vector2[] outline)
+        {
+            var keep = M; M = keep * Matrix4x4.TRS(c, Quaternion.Euler(euler), Vector3.one); var rows = new List<Vector3[]>();
+            foreach (var o in outline) { var row = new Vector3[sides]; for (int i = 0; i < sides; i++) { float a = i / (float)sides * Mathf.PI * 2; row[i] = new Vector3(Mathf.Cos(a) * o.x, o.y, Mathf.Sin(a) * o.x); } rows.Add(row); }
+            // Sharp corners in the outline get their own seam so they stay crisp.
+            var part = new List<Vector3[]> { rows[0] }; for (int i = 1; i < rows.Count; i++) { part.Add(rows[i]); bool last = i == rows.Count - 1; if (last || Vector2.Angle(outline[i] - outline[i - 1], outline[i + 1] - outline[i]) > 38f) { Loft(part, m, true); part = new List<Vector3[]> { rows[i] }; } }
+            M = keep;
+        }
+
+        /// <summary>Bent pipe or cable through points.</summary>
+        public void Pipe(float r, int sides, Material m, params Vector3[] pts)
+        {
+            var rows = new List<Vector3[]>(); for (int i = 0; i < pts.Length; i++) { var d = ((i < pts.Length - 1 ? pts[i + 1] - pts[i] : Vector3.zero) + (i > 0 ? pts[i] - pts[i - 1] : Vector3.zero)).normalized; var a = Vector3.Cross(d, Mathf.Abs(d.y) > .9f ? Vector3.right : Vector3.up).normalized; var b = Vector3.Cross(d, a); var row = new Vector3[sides]; for (int k = 0; k < sides; k++) { float t = -k / (float)sides * Mathf.PI * 2; row[k] = pts[i] + (a * Mathf.Cos(t) + b * Mathf.Sin(t)) * r; } rows.Add(row); }
+            Loft(rows, m, true, true);
+        }
+
+        /// <summary>Box with its long edges knocked off, so it catches light like something made rather than drawn.</summary>
+        public void Bevel(Vector3 c, Vector3 size, float b, Material m, bool alongX = false)
+        {
+            var keep = M; if (alongX) { M = keep * Matrix4x4.TRS(c, Quaternion.Euler(0, 90, 0), Vector3.one); size = new Vector3(size.z, size.y, size.x); } else M = keep * Matrix4x4.Translate(c);
+            float x = size.x / 2, y = size.y / 2, z = size.z / 2; var o = new[] { new Vector2(x, -y + b), new Vector2(x, y - b), new Vector2(x - b, y), new Vector2(-x + b, y), new Vector2(-x, y - b), new Vector2(-x, -y + b), new Vector2(-x + b, -y), new Vector2(x - b, -y) };
+            for (int i = 0; i < 8; i++) { var p = o[i]; var q = o[(i + 1) % 8]; Quad(new Vector3(q.x, q.y, -z), (Vector3)(p - q), new Vector3(0, 0, 2 * z), m); }
+            foreach (var s in new[] { -1f, 1f }) { var sub = For(m); int st = sub.v.Count; float k = Tiling.TryGetValue(m, out var t) ? t : 1f; for (int i = 0; i < 8; i++) { sub.v.Add(M.MultiplyPoint3x4(new Vector3(o[i].x, o[i].y, s * z))); sub.n.Add(M.MultiplyVector(new Vector3(0, 0, s)).normalized); sub.uv.Add(o[i] * k); sub.c.Add(Tint); } for (int i = 1; i < 7; i++) sub.t.AddRange(s > 0 ? new[] { st, st + i, st + i + 1 } : new[] { st, st + i + 1, st + i }); }
+            M = keep;
         }
 
         public Mesh Build(string name, out Material[] mats)

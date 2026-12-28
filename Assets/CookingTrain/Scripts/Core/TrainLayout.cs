@@ -45,6 +45,25 @@ namespace CookingTrain
         public static readonly string[] Stops = { "Warsaw Depot", "Breslau", "Dresden", "Nuremberg", "Strasbourg", "Lyon", "Marseille" };
         public static int Legs => Stops.Length - 1;
         public static float LegLength(int leg) => 2350f + leg * 130f;
+        /// <summary>Speed as shown on the gauge.</summary>
+        public static float Kmh(float metresPerSecond) => metresPerSecond * 5.7f;
         public static float StopDistance(int stop) { float d = 0; for (int i = 0; i < stop; i++) d += LegLength(i); return d; }
+
+        /// <summary>A stretch of line that asks something of the driver: a curve with a speed limit, or a climb or drop.</summary>
+        public struct Stretch { public float From, To, Limit, Grade; public bool Curve => Limit > 0; public int Bend; }
+        static readonly System.Collections.Generic.Dictionary<int, Stretch[]> plans = new();
+        /// <summary>The same on every machine, because it only depends on the run's seed.</summary>
+        public static Stretch[] Plan(int seed, int leg)
+        {
+            int key = seed * 16 + leg; if (plans.TryGetValue(key, out var plan)) return plan; if (plans.Count > 64) plans.Clear();
+            var r = new System.Random(key * 7919 + 17); float start = StopDistance(leg), len = LegLength(leg); int curves = Mathf.Min(4, 2 + leg / 2), hills = 2; var list = new System.Collections.Generic.List<Stretch>();
+            int n = curves + hills; float slot = (len - 900f) / n; var isCurve = new bool[n]; for (int i = 0, left = curves; i < n; i++) { isCurve[i] = r.NextDouble() < left / (double)(n - i); if (isCurve[i]) left--; }
+            for (int i = 0; i < n; i++)
+            {
+                float a = start + 420f + i * slot + (float)r.NextDouble() * slot * .25f, l = isCurve[i] ? 120f + (float)r.NextDouble() * 50f : slot * .6f;
+                list.Add(new Stretch { From = a, To = a + l, Limit = isCurve[i] ? 8.8f - r.Next(0, 3) * .85f : 0, Grade = isCurve[i] ? 0 : r.NextDouble() < .6 ? 1 : -1, Bend = r.Next(0, 2) * 2 - 1 });
+            }
+            return plans[key] = list.ToArray();
+        }
     }
 }

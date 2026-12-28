@@ -36,12 +36,21 @@ namespace CookingTrain
             Shader.SetGlobalVector("_PsxSnapRes", new Vector4(w * .5f, h * .5f, 0, 0));
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Free camera for test pictures: place, direction and field of view.</summary>
+        public static (Vector3 at, Quaternion look, float fov)? TestPose; bool posed;
+        void Pose() { bool on = TestPose != null; if (on != posed) { posed = on; foreach (Transform t in Cam.transform) t.localScale = on ? Vector3.zero : Vector3.one; } if (on) { var p = TestPose.Value; Cam.transform.SetPositionAndRotation(p.at, p.look); Cam.fieldOfView = p.fov > 0 ? p.fov : 70; } }
+#endif
+
         void LateUpdate()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Pose();
+#endif
             Resize();
             PsxLighting.Upload(Cam.transform.position);
             var p = PlayerCharacter.Local; float dt = Time.deltaTime;
-            float cold = p != null && !UIManager.CameraTaken ? Mathf.InverseLerp(75f, 5f, p.Warmth.Value) : 0f;
+            float cold = p != null && !UIManager.CameraTaken ? Mathf.InverseLerp(82f, 8f, p.Warmth.Value) : 0f;
             frost = Mathf.Lerp(frost, cold, dt * 3f); hurt = Mathf.MoveTowards(hurt, 0, dt * 1.6f); fade = Mathf.MoveTowards(fade, FadeTarget, dt * 1.2f);
             mat.SetVector("_Res", new Vector4(rt.width, rt.height, 1f / rt.width, 1f / rt.height));
             mat.SetFloat("_Frost", frost); mat.SetFloat("_Hurt", hurt); mat.SetFloat("_Fade", fade);

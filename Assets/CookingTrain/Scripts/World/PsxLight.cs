@@ -22,12 +22,12 @@ namespace CookingTrain
     /// <summary>Sends lights and carriage bounds to the shaders each frame.</summary>
     public static class PsxLighting
     {
-        const int Max = 16;
+        const int Max = 16; static float indoor;
         static readonly Vector4[] pos = new Vector4[Max], col = new Vector4[Max];
         static readonly Vector4[] carMin = new Vector4[TrainLayout.CarCount], carMax = new Vector4[TrainLayout.CarCount], carAmb = new Vector4[TrainLayout.CarCount];
         static readonly List<(float score, PsxLight l)> order = new();
         static readonly int Pos = Shader.PropertyToID("_PsxLightPos"), Col = Shader.PropertyToID("_PsxLightCol"), N = Shader.PropertyToID("_PsxLightCount"),
-            CMin = Shader.PropertyToID("_PsxCarMin"), CMax = Shader.PropertyToID("_PsxCarMax"), CAmb = Shader.PropertyToID("_PsxCarAmbient");
+            CMin = Shader.PropertyToID("_PsxCarMin"), CMax = Shader.PropertyToID("_PsxCarMax"), CAmb = Shader.PropertyToID("_PsxCarAmbient"), Indoor = Shader.PropertyToID("_PsxIndoor");
 
         public static void Upload(Vector3 eye)
         {
@@ -46,9 +46,10 @@ namespace CookingTrain
                 carMax[c] = new Vector4(TrainLayout.HalfW + .02f, TrainLayout.CeilY + .02f, TrainLayout.CarZ1[c] + .02f);
                 // Interiors turn from amber to dead blue as they freeze.
                 float warm = GameManager.I != null && GameManager.I.IsSpawned ? Mathf.InverseLerp(-15f, 16f, GameManager.I.Temp(c)) : .8f;
-                Color a = Color.Lerp(new Color(.13f, .18f, .27f), new Color(.30f, .22f, .16f), warm);
+                Color a = Color.Lerp(new Color(.19f, .25f, .35f), new Color(.43f, .35f, .28f), warm);
                 carAmb[c] = a.linear * 1.1f;
             }
+            indoor = Mathf.MoveTowards(indoor, TrainLayout.CarAt(eye) >= 0 ? 1 : 0, Time.unscaledDeltaTime * 4f); Shader.SetGlobalFloat(Indoor, indoor);
             Shader.SetGlobalVectorArray(Pos, pos); Shader.SetGlobalVectorArray(Col, col); Shader.SetGlobalFloat(N, n);
             Shader.SetGlobalVectorArray(CMin, carMin); Shader.SetGlobalVectorArray(CMax, carMax); Shader.SetGlobalVectorArray(CAmb, carAmb);
         }

@@ -12,13 +12,16 @@ namespace CookingTrain
         public static GameAssets I => i != null ? i : i = Resources.Load<GameAssets>("GameAssets");
 
         public GameObject playerPrefab, worldItemPrefab;
-        public GameObject[] enemyPrefabs, itemModels, weaponModels, villagers, groundChunks;
+        public GameObject[] enemyPrefabs, itemModels, weaponModels, villagers, groundChunks, playerModels, handModels, sliceModels;
+        public GameObject doughModel, shellModel, speedBoard;
         public SceneryProp[] scenery;
         public Texture2D[] skylines, itemIcons;
         public AudioClip[] sfx, loops;
-        public Font displayFont, bodyFont;
-        public Material skyMaterial, backdropMaterial, particleAlpha, particleAdd, retroUi;
-        public Texture2D paper;
+        public Font deviceFont, printFont;
+        public Material skyMaterial, backdropMaterial, particleAlpha, particleAdd, retroUi, particleFlash, particleHalo, particleSnow, particlePuff, particleHaze, particleFire, worldText;
+        /// <summary>Painted pieces of the interface, by name.</summary>
+        public Sprite[] ui;
+        public Sprite Ui(string name) { foreach (var s in ui) if (s != null && s.name == name) return s; Debug.LogError("No interface picture " + name); return null; }
 
         public GameObject MakeItem(ItemId id, Transform parent)
         {

@@ -18,7 +18,7 @@ namespace CookingTrain
         enum Page { None, Title, Join, Skills, Settings, Pause, Connecting }
         Page page = Page.Title, back = Page.Title;
         RectTransform root, titlePage, joinPage, skillsPage, settingsPage, pausePage, connectPage, hud, reward, over;
-        Text notice, stampsLabel, skillStamps, connectText; float connectClock, orbit;
+        Text notice, stampsLabel, skillStamps, connectText; float connectClock, orbit; GameObject noticeStrip;
         static bool InGame => GameManager.I != null && GameManager.I.IsSpawned && PlayerCharacter.Local != null;
         static readonly Vector2 TL = new(0, 1), TR = new(1, 1), TC = new(.5f, 1), BL = Vector2.zero, BR = new(1, 0), BC = new(.5f, 0), C = new(.5f, .5f);
 
@@ -42,10 +42,28 @@ namespace CookingTrain
             page = p;
             titlePage.gameObject.SetActive(p == Page.Title); joinPage.gameObject.SetActive(p == Page.Join); skillsPage.gameObject.SetActive(p == Page.Skills);
             settingsPage.gameObject.SetActive(p == Page.Settings); pausePage.gameObject.SetActive(p == Page.Pause); connectPage.gameObject.SetActive(p == Page.Connecting);
-            if (p == Page.Title) { notice.text = Session.Notice; stampsLabel.text = $"{SaveData.Current.stamps} ration stamps"; }
+            if (p == Page.Title) { notice.text = Session.Notice; noticeStrip.SetActive(!string.IsNullOrEmpty(Session.Notice)); stampsLabel.text = SaveData.Current.stamps.ToString(); }
             if (p == Page.Skills) RefreshSkills();
             if (p == Page.Pause) RefreshPause();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        /// <summary>A dark page with one device in the middle. Returns the glass, already headed.</summary>
+        RectTransform Screen1(string title, string art, out RectTransform whole)
+        {
+            whole = Ui.Fill(title, root); Ui.Box(Ui.Fill("Dim", whole), new Color(.01f, .012f, .015f, .62f), true);
+            var g = Ui.Device(whole, art, C, C, Vector2.zero); Heading(g, title); return g;
+        }
+        static Text Heading(RectTransform g, string title)
+        {
+            var t = Ui.Label(g, title.ToUpper(), 30, Ui.Amber, TL, TL, new Vector2(22, -14), new Vector2(480, 36)); var line = Ui.Node("Rule", g, TL, TL, new Vector2(18, -54), new Vector2(0, 2)); line.anchorMax = Vector2.one; line.sizeDelta = new Vector2(-36, 2); Ui.Box(line, Ui.AmberDim); return t;
+        }
+
+        /// <summary>A food coupon with an amount typed on it.</summary>
+        static Text Coupon(Transform parent, string art, Vector2 anchor, Vector2 pivot, Vector2 pos, float scale, float tilt)
+        {
+            var c = Ui.Pic(parent, art, anchor, pivot, pos); c.rectTransform.localScale = Vector3.one * scale; c.rectTransform.localRotation = Quaternion.Euler(0, 0, tilt); bool brown = art.EndsWith("brown"); var ink = brown ? new Color(.34f, .17f, .07f) : Ui.Violet;
+            Ui.Label(c.transform, "VALUE", 13, ink, TL, TL, new Vector2(50, -72), new Vector2(90, 16), TextAnchor.UpperLeft, true); return Ui.Label(c.transform, "0", 48, ink, TL, TL, new Vector2(48, -82), new Vector2(170, 56), TextAnchor.UpperLeft, true);
         }
 
         // ---- Title ---------------------------------------------------------------------------------------------
@@ -53,70 +71,56 @@ namespace CookingTrain
         void BuildTitle()
         {
             titlePage = Ui.Fill("Title", root);
-            var shade = Ui.Node("Shade", titlePage, TL, TL, Vector2.zero, new Vector2(470, 0)); shade.anchorMin = Vector2.zero; Ui.Box(shade, new Color(.04f, .035f, .035f, .72f));
-            Ui.Label(titlePage, "COOKING\nTRAIN", 82, Ui.Bone, TL, TL, new Vector2(48, -54), new Vector2(420, 190), TextAnchor.UpperLeft, true).lineSpacing = .86f;
-            Ui.Label(titlePage, "Europe, the second winter without a sun.\nThe stations are full. The line still runs.", 25, Ui.PaperDim, TL, TL, new Vector2(52, -226), new Vector2(400, 60));
-            float y = -318;
-            void Item(string s, System.Action a) { Ui.Button(titlePage, s, 34, TL, TL, new Vector2(42, y), new Vector2(380, 46), a); y -= 50; }
-            Item("Host a train", () => { SaveData.Save(); if (Session.I.Host()) Show(Page.Connecting); else Show(Page.Title); });
-            Item("Join a train", () => Show(Page.Join));
-            Item("Skills", () => { back = Page.Title; Show(Page.Skills); });
-            Item("Settings", () => { back = Page.Title; Show(Page.Settings); });
-            Item("Quit", Application.Quit);
-            stampsLabel = Ui.Label(titlePage, "", 25, Ui.Ember, BL, BL, new Vector2(56, 64), new Vector2(380, 26));
-            notice = Ui.Label(titlePage, "", 25, Ui.Ember, BL, BL, new Vector2(56, 24), new Vector2(390, 30)); notice.color = new Color(1f, .7f, .5f);
+            Ui.Label(titlePage, "COOKING\nTRAIN", 84, Ui.Bone, TL, TL, new Vector2(52, -40), new Vector2(520, 190), TextAnchor.UpperLeft, true).Shadow().lineSpacing = .84f;
+            Ui.Label(titlePage, "Europe, the second winter without a sun. The line still runs.", 21, Ui.BoneDim, TL, TL, new Vector2(56, -206), new Vector2(520, 26)).Shadow();
+            var g = Ui.Device(titlePage, "ui_device_title", TL, TL, new Vector2(44, -246)); float y = -16;
+            void Item(string s, string k, System.Action a) { Ui.Button(g, s, 29, TL, TL, new Vector2(8, y), new Vector2(304, 44), a, false, k); y -= 54; }
+            Item("HOST A TRAIN", "", () => { SaveData.Save(); if (Session.I.Host()) Show(Page.Connecting); else Show(Page.Title); });
+            Item("JOIN A TRAIN", "", () => Show(Page.Join));
+            Item("JOURNAL", "", () => { back = Page.Title; Show(Page.Skills); });
+            Item("SETTINGS", "", () => { back = Page.Title; Show(Page.Settings); });
+            Item("QUIT", "", Application.Quit);
+            stampsLabel = Coupon(titlePage, "ui_coupon", BR, BR, new Vector2(-40, 34), .86f, -3f);
+            var strip = Ui.Pic(titlePage, "ui_strip", BL, BL, new Vector2(44, 40)); noticeStrip = strip.gameObject; notice = Ui.Label(strip.transform, "", 18, Ui.Ink, C, C, new Vector2(0, 1), new Vector2(700, 40), TextAnchor.MiddleLeft, true);
         }
 
         // ---- Join ----------------------------------------------------------------------------------------------
 
         InputField address, nameField;
-        RectTransform Sheet(string title, Vector2 size)
-        {
-            var page = Ui.Fill(title, root); Ui.Box(Ui.Fill("Dim", page), new Color(0, 0, 0, .55f), true);
-            var p = Ui.Node("Sheet", page, C, C, Vector2.zero, size); Ui.PaperBox(p, true);
-            Ui.Label(p, title, 44, Ui.Ink, TL, TL, new Vector2(34, -26), new Vector2(size.x - 60, 50), TextAnchor.UpperLeft, true);
-            var line = Ui.Node("Rule", p, TL, TL, new Vector2(34, -82), new Vector2(size.x - 68, 2)); Ui.Box(line, Ui.Ink);
-            return p;
-        }
-
         void BuildJoin()
         {
-            var p = Sheet("Join a train", new Vector2(560, 400)); joinPage = (RectTransform)p.parent;
-            Ui.Label(p, "Your name", 24, Ui.Ink, TL, TL, new Vector2(34, -98), new Vector2(300, 24));
-            nameField = Ui.Field(p, SaveData.Current.playerName, TL, TL, new Vector2(34, -124), new Vector2(492, 40), 14);
-            Ui.Label(p, "Host address", 24, Ui.Ink, TL, TL, new Vector2(34, -178), new Vector2(300, 24));
-            address = Ui.Field(p, SaveData.Current.lastAddress, TL, TL, new Vector2(34, -204), new Vector2(492, 40), 64);
-            Ui.Label(p, "The host can read their address from the pause menu.", 21, new Color(.13f, .1f, .08f, .75f), TL, TL, new Vector2(34, -252), new Vector2(492, 24));
-            Ui.Button(p, "Join", 32, BL, BL, new Vector2(34, 34), new Vector2(236, 48), () =>
+            var p = Screen1("Join a train", "ui_device_title", out joinPage);
+            Ui.Label(p, "YOUR NAME", 18, Ui.AmberDim, TL, TL, new Vector2(20, -64), new Vector2(280, 22)); nameField = Ui.Field(p, SaveData.Current.playerName, TL, TL, new Vector2(18, -86), new Vector2(284, 36), 14);
+            Ui.Label(p, "HOST ADDRESS", 18, Ui.AmberDim, TL, TL, new Vector2(20, -132), new Vector2(280, 22)); address = Ui.Field(p, SaveData.Current.lastAddress, TL, TL, new Vector2(18, -154), new Vector2(284, 36), 64);
+            Ui.Label(p, "The host finds their address in the pause menu.", 17, Ui.AmberDim, TL, TL, new Vector2(20, -196), new Vector2(286, 22));
+            Ui.Button(p, "JOIN", 28, BL, BL, new Vector2(8, 12), new Vector2(148, 44), () =>
             {
                 SaveData.Current.playerName = nameField.text; SaveData.Current.lastAddress = address.text; SaveData.Save();
                 if (Session.I.Join(address.text)) Show(Page.Connecting); else Show(Page.Title);
-            }, true);
-            Ui.Button(p, "Back", 32, BR, BR, new Vector2(-34, 34), new Vector2(236, 48), () => Show(Page.Title), true);
+            });
+            Ui.Button(p, "BACK", 28, BR, BR, new Vector2(-8, 12), new Vector2(148, 44), () => Show(Page.Title));
         }
 
         void BuildConnecting()
         {
-            connectPage = Ui.Fill("Connecting", root); Ui.Box(Ui.Fill("Dim", connectPage), new Color(0, 0, 0, .75f), true);
-            connectText = Ui.Label(connectPage, "", 34, Ui.Bone, C, C, Vector2.zero, new Vector2(800, 60), TextAnchor.MiddleCenter);
-            Ui.Button(connectPage, "Cancel", 28, C, C, new Vector2(0, -70), new Vector2(150, 44), () => Session.I.Leave());
+            connectPage = Ui.Fill("Connecting", root); Ui.Box(Ui.Fill("Dim", connectPage), new Color(0, 0, 0, .72f), true); var g = Ui.Device(connectPage, "ui_device_small", C, C, Vector2.zero);
+            connectText = Ui.Label(g, "", 28, Ui.Amber, TL, TL, new Vector2(22, -24), new Vector2(400, 40)); Ui.Button(g, "CANCEL", 24, BR, BR, new Vector2(-10, 10), new Vector2(130, 38), () => Session.I.Leave());
         }
 
         // ---- Settings ------------------------------------------------------------------------------------------
 
         void BuildSettings()
         {
-            var p = Sheet("Settings", new Vector2(620, 520)); settingsPage = (RectTransform)p.parent; var s = SaveData.Current;
-            float y = -100;
-            Text Row(string n) { var t = Ui.Label(p, n, 26, Ui.Ink, TL, TL, new Vector2(34, y), new Vector2(540, 28)); return t; }
-            Row("Your name"); var nm = Ui.Field(p, s.playerName, TL, TL, new Vector2(270, y + 6), new Vector2(316, 38), 14); nm.onEndEdit.AddListener(v => s.playerName = v); y -= 62;
-            Row("Volume"); Ui.Slide(p, 0, 1, s.volume, new Vector2(270, y - 4), new Vector2(316, 22), v => s.volume = v); y -= 54;
-            Row("Look speed"); Ui.Slide(p, .2f, 3f, s.sensitivity, new Vector2(270, y - 4), new Vector2(316, 22), v => s.sensitivity = v); y -= 54;
-            var px = Row(""); void Px() => px.text = $"Picture: {s.pixelHeight} lines"; Px();
-            Ui.Slide(p, 180, 720, s.pixelHeight, new Vector2(270, y - 4), new Vector2(316, 22), v => { s.pixelHeight = Mathf.RoundToInt(v / 20f) * 20; Px(); }); y -= 56;
-            UiButton full = null; full = Ui.Button(p, "", 26, TL, TL, new Vector2(20, y), new Vector2(300, 40), () => { s.fullscreen = !s.fullscreen; Screen.fullScreen = s.fullscreen; full.Label.text = Fs(); }, true); full.Label.text = Fs();
-            string Fs() => s.fullscreen ? "Full screen: on" : "Full screen: off";
-            Ui.Button(p, "Done", 32, BR, BR, new Vector2(-34, 30), new Vector2(200, 48), () => { SaveData.Save(); Show(back); }, true);
+            var p = Screen1("Settings", "ui_device", out settingsPage); var s = SaveData.Current; float y = -78;
+            Text Row(string n) => Ui.Label(p, n, 24, Ui.Amber, TL, TL, new Vector2(22, y), new Vector2(240, 30));
+            Row("YOUR NAME"); var nm = Ui.Field(p, s.playerName, TL, TL, new Vector2(232, y + 3), new Vector2(274, 36), 14); nm.onEndEdit.AddListener(v => s.playerName = v); y -= 60;
+            Row("VOLUME"); Ui.Slide(p, 0, 1, s.volume, new Vector2(232, y - 5), new Vector2(274, 20), v => s.volume = v); y -= 56;
+            Row("LOOK SPEED"); Ui.Slide(p, .2f, 3f, s.sensitivity, new Vector2(232, y - 5), new Vector2(274, 20), v => s.sensitivity = v); y -= 56;
+            var px = Row(""); void Px() => px.text = $"PICTURE: {s.pixelHeight} LINES"; Px();
+            Ui.Slide(p, 180, 720, s.pixelHeight, new Vector2(232, y - 5), new Vector2(274, 20), v => { s.pixelHeight = Mathf.RoundToInt(v / 20f) * 20; Px(); }); y -= 56;
+            UiButton full = null; full = Ui.Button(p, "FULL SCREEN", 24, TL, TL, new Vector2(10, y + 6), new Vector2(506, 40), () => { s.fullscreen = !s.fullscreen; Screen.fullScreen = s.fullscreen; full.Key.text = Fs(); }, false, Fs());
+            string Fs() => s.fullscreen ? "ON" : "OFF";
+            Ui.Button(p, "DONE", 28, BR, BR, new Vector2(-10, 14), new Vector2(170, 46), () => { SaveData.Save(); Show(back); });
         }
 
         // ---- Pause ---------------------------------------------------------------------------------------------
@@ -124,44 +128,43 @@ namespace CookingTrain
         Text pauseInfo; UiButton pauseSkills;
         void BuildPause()
         {
-            var p = Sheet("Stopped for a breath", new Vector2(600, 480)); pausePage = (RectTransform)p.parent;
-            pauseInfo = Ui.Label(p, "", 23, Ui.Ink, TL, TL, new Vector2(34, -96), new Vector2(530, 60));
-            float y = -168; UiButton Item(string s, System.Action a) { var b = Ui.Button(p, s, 32, TL, TL, new Vector2(20, y), new Vector2(540, 48), a, true); y -= 56; return b; }
-            Item("Back to work", () => Show(Page.None));
-            pauseSkills = Item("Skills", () => { back = Page.Pause; Show(Page.Skills); });
-            Item("Settings", () => { back = Page.Pause; Show(Page.Settings); });
-            Item("Leave the train", () => Session.I.Leave());
+            var p = Screen1("The train does not wait", "ui_device", out pausePage); float y = -72;
+            UiButton Item(string s, string k, System.Action a) { var b = Ui.Button(p, s, 29, TL, TL, new Vector2(10, y), new Vector2(508, 46), a, false, k); y -= 54; return b; }
+            Item("BACK TO WORK", "ESC", () => Show(Page.None));
+            pauseSkills = Item("JOURNAL", "", () => { back = Page.Pause; Show(Page.Skills); });
+            Item("SETTINGS", "", () => { back = Page.Pause; Show(Page.Settings); });
+            Item("LEAVE THE TRAIN", "", () => Session.I.Leave());
+            pauseInfo = Ui.Label(p, "", 21, Ui.AmberDim, BL, BL, new Vector2(22, 18), new Vector2(490, 90), TextAnchor.LowerLeft);
         }
         void RefreshPause()
         {
             var net = Unity.Netcode.NetworkManager.Singleton; bool host = net != null && net.IsHost;
-            pauseInfo.text = (host ? $"Friends on your network can join at {Session.LocalAddress()}\n" : "") + "The train does not wait. The game keeps running.";
+            pauseInfo.text = (host ? $"Friends on your network can join at {Session.LocalAddress()}\n" : "") + "The game keeps running while this is open.";
             bool depot = GameManager.I != null && GameManager.I.CurPhase.Value is Phase.Depot or Phase.GameOver;
-            pauseSkills.interactable = depot; pauseSkills.Label.text = depot ? "Skills" : "Skills (only at the depot)";
+            pauseSkills.interactable = depot; pauseSkills.Key.text = depot ? "" : "AT THE DEPOT";
         }
 
-        // ---- Skills --------------------------------------------------------------------------------------------
+        // ---- Journal: permanent skills -------------------------------------------------------------------------
 
-        readonly UiButton[] skillButtons = new UiButton[Skills.All.Length]; readonly Text[] skillNotes = new Text[Skills.All.Length];
+        readonly UiButton[] skillButtons = new UiButton[Skills.All.Length]; readonly Text[] skillNotes = new Text[Skills.All.Length]; readonly Image[] skillPrices = new Image[Skills.All.Length];
         void BuildSkills()
         {
-            var p = Sheet("Skills", new Vector2(1160, 660)); skillsPage = (RectTransform)p.parent;
-            skillStamps = Ui.Label(p, "", 28, Ui.Blood, TR, TR, new Vector2(-34, -38), new Vector2(500, 30), TextAnchor.UpperRight);
+            skillsPage = Ui.Fill("Skills", root); Ui.Box(Ui.Fill("Dim", skillsPage), new Color(.01f, .012f, .015f, .7f), true); var p = Ui.Pic(skillsPage, "ui_journal", C, C, Vector2.zero, null, true).rectTransform;
+            Ui.Label(p, "What the winter taught us", 32, Ui.Ink, TL, TL, new Vector2(66, -84), new Vector2(560, 40), TextAnchor.UpperLeft, true); skillStamps = Coupon(p, "ui_coupon", TR, TR, new Vector2(-54, -14), .56f, 2.5f);
             for (int b = 0; b < 3; b++)
             {
-                float x = 34 + b * 368;
-                Ui.Label(p, CookingTrain.Skills.Branches[b], 30, Ui.Ink, TL, TL, new Vector2(x, -96), new Vector2(340, 34), TextAnchor.UpperLeft, true);
-                var line = Ui.Node("Thread", p, TL, TL, new Vector2(x + 2, -138), new Vector2(3, 430)); Ui.Box(line, new Color(.13f, .1f, .08f, .4f));
+                float x = 66 + b * 354; Ui.Label(p, CookingTrain.Skills.Branches[b], 27, Ui.Blood, TL, TL, new Vector2(x, -138), new Vector2(320, 32), TextAnchor.UpperLeft, true);
+                Ui.Box(Ui.Node("Rule", p, TL, TL, new Vector2(x, -172), new Vector2(330, 2)), new Color(.15f, .10f, .07f, .55f));
             }
             for (int i = 0; i < CookingTrain.Skills.All.Length; i++)
             {
                 int id = i; var s = CookingTrain.Skills.All[i];
-                var btn = Ui.Button(p, s.Name, 26, TL, TL, new Vector2(34 + s.Branch * 368 + 14, -138 - s.Tier * 88), new Vector2(338, 78), () => Buy(id), true);
-                btn.Label.alignment = TextAnchor.UpperLeft; btn.Label.rectTransform.anchoredPosition = new Vector2(14, -6);
-                Ui.Label(btn.transform, s.Desc + (s.Crew ? " Whole crew." : ""), 20, new Color(.13f, .1f, .08f, .85f), TL, TL, new Vector2(14, -33), new Vector2(314, 42));
-                skillButtons[i] = btn; skillNotes[i] = Ui.Label(btn.transform, "", 22, Ui.Blood, TR, TR, new Vector2(-10, -7), new Vector2(120, 24), TextAnchor.UpperRight);
+                var btn = Ui.Button(p, s.Name, 21, TL, TL, new Vector2(66 + s.Branch * 354, -182 - s.Tier * 82), new Vector2(330, 74), () => Buy(id), true);
+                btn.Label.alignment = TextAnchor.UpperLeft; btn.Label.rectTransform.anchoredPosition = new Vector2(12, -9);
+                Ui.Label(btn.transform, s.Desc + (s.Crew ? " Whole crew." : ""), 19, new Color(.15f, .10f, .07f, .9f), TL, TL, new Vector2(12, -36), new Vector2(306, 40));
+                skillButtons[i] = btn; skillPrices[i] = Ui.Pic(btn.transform, "ui_coupon_small", TR, TR, new Vector2(-6, -5), new Vector2(66, 27)); skillNotes[i] = Ui.Label(btn.transform, "", 17, Ui.Violet, TR, TR, new Vector2(-6, -5), new Vector2(66, 27), TextAnchor.MiddleCenter, true);
             }
-            Ui.Button(p, "Done", 30, BR, BR, new Vector2(-34, 20), new Vector2(180, 44), () => Show(back), true);
+            Ui.Button(p, "Close", 24, BR, BR, new Vector2(-60, 44), new Vector2(130, 40), () => Show(back), true);
         }
 
         void Buy(int id)
@@ -174,13 +177,12 @@ namespace CookingTrain
 
         void RefreshSkills()
         {
-            var s = SaveData.Current; skillStamps.text = $"{s.stamps} ration stamps";
+            var s = SaveData.Current; skillStamps.text = s.stamps.ToString();
             for (int i = 0; i < skillButtons.Length; i++)
             {
                 bool has = CookingTrain.Skills.Has(s.skills, i), open = CookingTrain.Skills.Unlocked(s.skills, i); int cost = CookingTrain.Skills.All[i].Cost;
-                skillButtons[i].interactable = !has && open; skillNotes[i].text = has ? "LEARNED" : open ? $"{cost} stamps" : "locked";
-                skillNotes[i].color = has ? Ui.Blood : s.stamps >= cost && open ? Ui.Ink : new Color(.13f, .1f, .08f, .5f);
-                if (has) skillButtons[i].Label.color = Ui.Ink;
+                skillButtons[i].interactable = !has && open; skillPrices[i].enabled = !has; var pc = Color.white; pc.a = open && s.stamps >= cost ? 1f : .45f; skillPrices[i].color = pc;
+                skillNotes[i].text = has ? "known" : cost.ToString(); var c = has ? Ui.Blood : Ui.Violet; c.a = has || open ? 1f : .5f; skillNotes[i].color = c; if (has) skillButtons[i].Label.color = Ui.Ink;
             }
         }
 
@@ -192,15 +194,15 @@ namespace CookingTrain
             CameraTaken = !game;
             if (page == Page.Connecting)
             {
-                connectClock += Time.unscaledDeltaTime; connectText.text = "Waiting for the signal" + new string('.', (int)(connectClock * 2) % 4);
+                connectClock += Time.unscaledDeltaTime; connectText.text = "WAITING FOR THE SIGNAL" + new string('.', (int)(connectClock * 2) % 4);
                 if (game) { connectClock = 0; Show(Page.None); }
                 else if (connectClock > 15f) { connectClock = 0; Session.I.Leave("No answer from that address."); }
             }
             if (game && page is Page.Title or Page.Join && game) Show(Page.None);
-            if (game && GameInput.Pause.WasPressedThisFrame()) Show(page == Page.None ? Page.Pause : Page.None);
+            if (game && GameInput.Pause.WasPressedThisFrame()) { if (page == Page.None && WorkStation.Current != null) WorkStation.Current.Leave(); else Show(page == Page.None ? Page.Pause : Page.None); }
 
             bool voting = game && GameManager.I.CurPhase.Value == Phase.Reward, ended = game && GameManager.I.CurPhase.Value == Phase.GameOver;
-            hud.gameObject.SetActive(game && !ended && !voting); reward.gameObject.SetActive(voting && page == Page.None); over.gameObject.SetActive(ended && page == Page.None);
+            hud.gameObject.SetActive(game && !ended && !voting && page is Page.None); reward.gameObject.SetActive(voting && page == Page.None); over.gameObject.SetActive(ended && page == Page.None);
             if (game) TickHud(); if (voting) TickReward(); if (ended) TickOver();
 
             GameplayInput = game && page == Page.None && !voting && !ended && (!ForceCursor || TestInput);
@@ -210,6 +212,7 @@ namespace CookingTrain
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public void TestShow(string p) { back = InGame ? Page.None : Page.Title; Show((Page)System.Enum.Parse(typeof(Page), p)); }
+        public static bool TestKit;
 #endif
         /// <summary>Lets automated checks run without grabbing the mouse.</summary>
         public static bool ForceCursor, TestInput;
@@ -217,10 +220,9 @@ namespace CookingTrain
         void LateUpdate()
         {
             if (!CameraTaken || RetroCamera.I == null) return;
-            orbit += Time.deltaTime; var cam = RetroCamera.I.Cam;
-            float a = Mathf.Sin(orbit * .07f) * .5f;
-            cam.transform.position = new Vector3(13f + Mathf.Sin(orbit * .11f) * 2f, 3.4f + Mathf.Sin(orbit * .09f) * .8f, 21f + a * 7f);
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(-6.5f, 2.6f, 1f) - cam.transform.position); cam.fieldOfView = 48f;
+            orbit += Time.deltaTime; var cam = RetroCamera.I.Cam; float a = Mathf.Sin(orbit * .07f) * .5f;
+            cam.transform.position = new Vector3(8.6f + Mathf.Sin(orbit * .11f) * 1.2f, 2.0f + Mathf.Sin(orbit * .09f) * .5f, 27.5f + a * 5f);
+            cam.transform.rotation = Quaternion.LookRotation(new Vector3(4.2f, 2.7f, 8f) - cam.transform.position); cam.fieldOfView = 46f;
         }
     }
 }

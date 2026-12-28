@@ -94,7 +94,7 @@ namespace CookingTrain
             new(0, 3, 65, true, "Slow Burn", "The fire burns 10% longer.", Stat.FuelEfficiency, .1f),
             new(0, 4, 110, true, "Full Head of Steam", "The train runs 8% faster.", Stat.TrainSpeed, .08f),
             new(1, 0, 20, false, "Quick Hands", "Chop and knead 20% faster.", Stat.ChopSpeed, .2f),
-            new(1, 1, 35, true, "Stocked Larder", "Start with 3 more of every ingredient.", Stat.StartFood, 3),
+            new(1, 1, 35, true, "Stocked Larder", "Start with 3 more of each food.", Stat.StartFood, 3),
             new(1, 2, 60, true, "Grandmother's Recipe", "Everything cooks 10% faster.", Stat.CookSpeed, .1f),
             new(1, 3, 80, true, "Word of Mouth", "Better odds of rare upgrades.", Stat.Luck, 1),
             new(1, 4, 120, true, "Stretch the Broth", "Every pot yields 1 more meal.", Stat.PotYield, 1),

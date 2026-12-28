@@ -12,13 +12,15 @@ namespace CookingTrain
         readonly NetworkVariable<Vector3> rest = new();
         readonly NetworkVariable<float> droppedAt = new(-1f); // track distance when dropped on the ground, or -1 when aboard
 
-        GameObject model; ItemId shown;
+        readonly NetworkVariable<Vector3> hand = new();                        // where it left somebody's hands
 
-        public static WorldItem ServerSpawn(ItemStack stack, Vector3 pos)
+        GameObject model; ItemId shown; float fly = -1f; bool landed;
+
+        public static WorldItem ServerSpawn(ItemStack stack, Vector3 pos, Vector3? from = null)
         {
             var go = Instantiate(GameAssets.I.worldItemPrefab, pos, Quaternion.identity);
             var w = go.GetComponent<WorldItem>();
-            w.Stack.Value = stack; w.rest.Value = pos;
+            w.Stack.Value = stack; w.rest.Value = pos; w.hand.Value = from ?? pos;
             w.droppedAt.Value = TrainLayout.OnTrain(pos) ? -1f : GameManager.I.Distance.Value;
             w.NetworkObject.Spawn(true);
             return w;
@@ -36,7 +38,7 @@ namespace CookingTrain
             return best;
         }
 
-        public override void OnNetworkSpawn() { base.OnNetworkSpawn(); All.Add(this); Place(); }
+        public override void OnNetworkSpawn() { base.OnNetworkSpawn(); All.Add(this); fly = (hand.Value - rest.Value).sqrMagnitude > .01f ? 0 : 1; landed = fly >= 1; Place(); }
         public override void OnNetworkDespawn() { base.OnNetworkDespawn(); All.Remove(this); }
 
         void Update() { if (IsSpawned) Place(); }
@@ -45,6 +47,13 @@ namespace CookingTrain
         {
             var p = rest.Value;
             if (droppedAt.Value >= 0) p.z -= GameManager.I.ViewDistance - droppedAt.Value;
+            if (fly < 1f)
+            {
+                // A short toss: out of the hands, down in an arc, and a little bounce where it lands.
+                fly = Mathf.Min(1f, fly + Time.deltaTime * 3.1f); float drop = Mathf.Clamp01(fly / .72f), hop = fly > .72f ? Mathf.Sin((fly - .72f) / .28f * Mathf.PI) * .05f : 0;
+                p = new Vector3(Mathf.Lerp(hand.Value.x, p.x, drop), Mathf.Lerp(hand.Value.y, p.y, drop * drop) + hop, Mathf.Lerp(hand.Value.z, p.z, drop));
+                if (drop >= 1f && !landed) { landed = true; AudioManager.Play(TrainLayout.OnTrain(p) ? Sfx.Thump : Sfx.StepSnow, p, .7f, Random.Range(.85f, 1.1f)); }
+            }
             transform.position = p;
             if (shown != Stack.Value.Id)
             {
@@ -58,7 +67,7 @@ namespace CookingTrain
         public override InteractInfo Query(PlayerCharacter p) => p.RoomFor(Stack.Value.Id) > 0 ? InteractInfo.Do($"Pick up {Stack.Value.ToString().ToLower()}") : InteractInfo.Say($"{Stack.Value}. Hands full");
         public override void ServerUse(PlayerCharacter p)
         {
-            var s = Stack.Value; int n = p.ServerGive(s.Id, s.Count);
+            var s = Stack.Value; int n = p.ServerGive(s.Id, s.Count, s.Q);
             if (n >= s.Count) NetworkObject.Despawn(); else Stack.Value = s.Minus(n);
         }
     }

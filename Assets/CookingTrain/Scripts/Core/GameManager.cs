@@ -32,6 +32,10 @@ namespace CookingTrain
         public readonly NetworkVariable<int> Kills = new();
         public readonly NetworkVariable<int> Stamps = new();
         public readonly NetworkVariable<bool> Warp = new();
+        /// <summary>Average quality of what is in the hot box, and of everything served this run.</summary>
+        public readonly NetworkVariable<float> MealQ = new(ItemStack.Plain);
+        public readonly NetworkVariable<float> ServedQ = new(ItemStack.Plain);
+        public readonly NetworkVariable<int> CleanStops = new();
         public readonly NetworkVariable<int> Seed = new(1947);
         public NetworkList<int> Picks;
         public NetworkList<int> Offers;
@@ -139,7 +143,7 @@ namespace CookingTrain
             Leg.Value = 0; Distance.Value = 0; Speed.Value = 0; Hull.Value = 100; Hope.Value = StartHope; Meals.Value = 0;
             CrowdTotal.Value = CrowdFed.Value = TotalFed.Value = TotalMissed.Value = Kills.Value = Stamps.Value = 0;
             DepartTimer.Value = -1; PhaseTimer.Value = 0; Warp.Value = false; Ending.Value = EndReason.None;
-            Fuel.Value = 45; Pressure.Value = 82; BarricadeAt.Value = -1; Blizzard.Value = false; AttackActive.Value = false;
+            Fuel.Value = 45; Pressure.Value = 82; Water.Value = 80; Clinker.Value = 0; Regulator.Value = 0; Brake.Value = 2; Injector.Value = false; MealQ.Value = ServedQ.Value = ItemStack.Plain; CleanStops.Value = 0; cutBySafety = 0; braked = false; warnedStretch = -1; BarricadeAt.Value = -1; Blizzard.Value = false; AttackActive.Value = false;
             CoalStock.Value = Mathf.Min(CoalCap, 14 + (int)Mods.Crew(Stat.StartCoal)); Ammo.Value = 40; Fausts.Value = 1;
             for (int i = 0; i < 3; i++) SetTemp(i, 18f);
             foreach (var x in Interactable.All) x.ServerReset();
@@ -168,7 +172,7 @@ namespace CookingTrain
 
         void BeginLeg(int leg)
         {
-            Leg.Value = leg; CurPhase.Value = Phase.Travel; DepartTimer.Value = -1; Offers.Clear();
+            Leg.Value = leg; CurPhase.Value = Phase.Travel; DepartTimer.Value = -1; Offers.Clear(); Regulator.Value = 2; Brake.Value = 0; warnedStretch = -1; stopQ = 0;
             int crew = Mathf.Max(1, PlayerCharacter.All.Count);
             float mean = (5f + leg * 2.3f) * (0.55f + 0.45f * crew);
             CrowdTotal.Value = Mathf.Max(3, Mathf.RoundToInt(mean * Random.Range(0.75f, 1.35f)));
@@ -187,7 +191,7 @@ namespace CookingTrain
         void ArriveAtStop()
         {
             Distance.Value = Route.StopDistance(Leg.Value + 1);
-            Speed.Value = 0; Leg.Value++; CurPhase.Value = Phase.Station; PhaseTimer.Value = StationSeconds; DepartTimer.Value = -1;
+            JudgeStop(); Speed.Value = 0; Leg.Value++; CurPhase.Value = Phase.Station; PhaseTimer.Value = StationSeconds; DepartTimer.Value = -1;
             ClearEnemies();
             FxRpc(Fx.Bell, new Vector3(0, 4, 8), default);
             Announce($"{Route.Stops[Leg.Value]}: {CrowdTotal.Value} people are waiting. Carry the meals to the table.", true);
@@ -208,7 +212,7 @@ namespace CookingTrain
             }
         }
 
-        float serveClock;
+        float serveClock, stopQ;
         void TickStation(float dt)
         {
             PhaseTimer.Value = Mathf.Max(0, PhaseTimer.Value - dt);
@@ -218,7 +222,7 @@ namespace CookingTrain
             {
                 serveClock = 0;
                 if (Random.value >= Mods.Crew(Stat.RationStretch)) table.Servings.Value--;
-                CrowdFed.Value++; TotalFed.Value++;
+                CrowdFed.Value++; TotalFed.Value++; stopQ += table.Quality.Value; ServedQ.Value += (table.Quality.Value - ServedQ.Value) / TotalFed.Value;
                 FxRpc(Fx.Served, table.transform.position, default);
                 if (CrowdFed.Value == CrowdTotal.Value) Announce("Everyone is fed. Pull the lever when you are ready to leave.", false);
             }
@@ -245,7 +249,8 @@ namespace CookingTrain
             int missed = CrowdTotal.Value - CrowdFed.Value;
             float share = CrowdTotal.Value > 0 ? CrowdFed.Value / (float)CrowdTotal.Value : 1f;
             TotalMissed.Value += missed;
-            Hope.Value = Mathf.Clamp(Hope.Value + (missed == 0 ? 12f : -(1f - share) * 45f * (1f - Mods.Crew(Stat.HopeShield))), 0, 100);
+            float taste = CrowdFed.Value > 0 ? stopQ / CrowdFed.Value : ItemStack.Plain;
+            Hope.Value = Mathf.Clamp(Hope.Value + (missed == 0 ? 12f : -(1f - share) * 45f * (1f - Mods.Crew(Stat.HopeShield))) + (taste - ItemStack.Plain) * .2f * share, 0, 100);
             if (ServingTable.I != null) ServingTable.I.Servings.Value = 0;
 
             if (PlayerCharacter.All.All(p => p.IsFinished)) { EndRun(EndReason.CrewDead); return; }
@@ -253,7 +258,7 @@ namespace CookingTrain
             if (Leg.Value >= Route.Legs) { EndRun(EndReason.Victory); return; }
 
             // Reward quality: mostly the share fed, plus a bonus for feeding a big crowd.
-            float score = Mathf.Clamp01(share * 0.8f + Mathf.Clamp01(CrowdFed.Value / 40f) * 0.35f);
+            float score = Mathf.Clamp01(share * 0.8f + Mathf.Clamp01(CrowdFed.Value / 40f) * 0.3f + (taste - ItemStack.Plain) * .004f);
             Offers.Clear();
             foreach (var o in Upgrades.Roll(new System.Random(Random.Range(0, int.MaxValue)), score, Mods.Crew(Stat.Luck), i => Picks.Contains(i))) Offers.Add(o);
             foreach (var p in PlayerCharacter.All) p.Vote.Value = -1;
@@ -290,7 +295,7 @@ namespace CookingTrain
         {
             ClearEnemies(); Warp.Value = false; Speed.Value = 0; BarricadeAt.Value = -1;
             int reached = Leg.Value;
-            float stamps = TotalFed.Value + reached * 8 + (why == EndReason.Victory ? 60 : 0);
+            float stamps = TotalFed.Value * (1f + Mathf.Clamp01((ServedQ.Value - ItemStack.Plain) / 50f) * .4f) + CleanStops.Value * 3 + reached * 8 + (why == EndReason.Victory ? 60 : 0);
             Stamps.Value = Mathf.RoundToInt(stamps); // set before the phase so clients bank the right amount
             Ending.Value = why; CurPhase.Value = Phase.GameOver;
         }

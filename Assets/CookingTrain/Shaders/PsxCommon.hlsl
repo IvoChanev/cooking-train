@@ -7,7 +7,7 @@ float4 _PsxLightPos[16], _PsxLightCol[16];
 float _PsxLightCount;
 float4 _PsxCarMin[3], _PsxCarMax[3], _PsxCarAmbient[3];
 float4 _PsxFogColor, _PsxFogParams, _PsxSkyAmbient, _PsxGroundAmbient, _PsxSunColor, _PsxSnapRes;
-float3 _PsxSunDir;
+float3 _PsxSunDir; float _PsxIndoor;
 
 // PS1 hardware had no sub-pixel precision: vertices jump between whole pixels.
 float4 PsxSnap(float4 clip)
@@ -58,6 +58,8 @@ float3 PsxFog(float3 c, float3 p)
 {
     float d = distance(p, _WorldSpaceCameraPos);
     float f = saturate((d - _PsxFogParams.x) / max(1, _PsxFogParams.y - _PsxFogParams.x));
+    // Haze belongs outdoors: seen from inside, the rooms of the train stay clear all the way down.
+    if (_PsxIndoor > 0 && abs(p.x) < 1.95 && p.y > 1 && p.y < 4.3 && p.z > _PsxCarMin[2].z - 0.2 && p.z < _PsxCarMax[0].z + 0.2) f *= 1 - _PsxIndoor;
     return lerp(c, _PsxFogColor.rgb, f * (2 - f));
 }
 #endif

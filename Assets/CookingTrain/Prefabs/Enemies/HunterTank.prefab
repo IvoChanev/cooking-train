@@ -66,8 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a68dec079bb62a34bb335fece262a233, type: 2}
-  - {fileID: 2100000, guid: 57893c9afce168f4a9339f130f0b69f5, type: 2}
+  - {fileID: 2100000, guid: 78d292c9017297849a28053d11f9bf71, type: 2}
+  - {fileID: 2100000, guid: 76a040dd28fb44045ae8adbff2ee1b69, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4954,7 +4954,7 @@ Transform:
   m_GameObject: {fileID: 2714470937816552727}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.62, y: 0.62, z: 1.1}
+  m_LocalPosition: {x: 0.5, y: 0.5, z: 1.12}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5043,7 +5043,7 @@ Transform:
   m_GameObject: {fileID: 2968267190684390582}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.78, z: 0.2}
+  m_LocalPosition: {x: 0, y: 1.72, z: 0.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5071,8 +5071,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.2, y: 0.9, z: 2.6}
-  m_Center: {x: 0, y: 0.4, z: 0}
+  m_Size: {x: 2.2, y: 0.9, z: 2.8}
+  m_Center: {x: 0, y: 0.4, z: -0.1}
 --- !u!1 &4257813329210208178
 GameObject:
   m_ObjectHideFlags: 0
@@ -5098,7 +5098,7 @@ Transform:
   m_GameObject: {fileID: 4257813329210208178}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.4, z: 5.2}
+  m_LocalPosition: {x: 0, y: 0.4, z: 5.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5170,10 +5170,12 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a68dec079bb62a34bb335fece262a233, type: 2}
-  - {fileID: 2100000, guid: 78713e4317e89fd4a9b2f71c88442685, type: 2}
-  - {fileID: 2100000, guid: 57893c9afce168f4a9339f130f0b69f5, type: 2}
-  - {fileID: 2100000, guid: d65246eeff0ed944ea74aa96009c0ebc, type: 2}
+  - {fileID: 2100000, guid: 78d292c9017297849a28053d11f9bf71, type: 2}
+  - {fileID: 2100000, guid: 76a040dd28fb44045ae8adbff2ee1b69, type: 2}
+  - {fileID: 2100000, guid: 85704d821b83fff4f939322389f894b2, type: 2}
+  - {fileID: 2100000, guid: 669ade4e50896214b86b86e3b3acd0da, type: 2}
+  - {fileID: 2100000, guid: 600333575755ca741a6086a7abe1a1b9, type: 2}
+  - {fileID: 2100000, guid: b8a1ae7b03184d44b8d7a0953da3e5e9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -10280,5 +10282,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.4, y: 2.1, z: 6.2}
-  m_Center: {x: 0, y: 1.1, z: 0}
+  m_Size: {x: 3.4, y: 2, z: 6.2}
+  m_Center: {x: 0, y: 1.05, z: 0}

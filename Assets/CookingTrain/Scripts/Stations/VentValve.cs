@@ -15,6 +15,7 @@ namespace CookingTrain
         public override void LocalHoldTick(PlayerCharacter p, float dt) { spin += dt * 260f; HoldSound(Sfx.Creak, .35f, dt); }
         public override void ServerUse(PlayerCharacter p) => GameManager.I.ServerVent();
         public override bool NeedsHands => false;
+        public override Transform HandHold => wheel;
         void Update() { if (wheel) wheel.localRotation = Quaternion.Euler(0, 0, spin); }
     }
 }

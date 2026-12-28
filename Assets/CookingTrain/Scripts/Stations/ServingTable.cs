@@ -10,6 +10,7 @@ namespace CookingTrain
         public static ServingTable I;
         public GameObject[] bowls;
         public readonly NetworkVariable<int> Servings = new();
+        public readonly NetworkVariable<float> Quality = new(ItemStack.Plain);
         void Awake() => I = this;
         public override void ServerReset() => Servings.Value = 0;
         public override InteractInfo Query(PlayerCharacter p)
@@ -20,7 +21,7 @@ namespace CookingTrain
             int left = g.CrowdTotal.Value - g.CrowdFed.Value;
             return InteractInfo.Say(left > 0 ? $"{left} still hungry. Bring meals from the hot box" : "Everyone is fed");
         }
-        public override void ServerUse(PlayerCharacter p) { Servings.Value += p.Held.Value.Count; p.Held.Value = ItemStack.None; }
+        public override void ServerUse(PlayerCharacter p) { var h = p.Held.Value; Quality.Value = (Quality.Value * Servings.Value + h.Q * h.Count) / Mathf.Max(1, Servings.Value + h.Count); Servings.Value += h.Count; p.Held.Value = ItemStack.None; }
         void Update() { if (IsSpawned) for (int i = 0; i < bowls.Length; i++) bowls[i].SetActive(Servings.Value > i); }
     }
 }

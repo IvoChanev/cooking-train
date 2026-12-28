@@ -6,7 +6,7 @@ namespace CookingTrain
     /// <summary>Keyboard/mouse and gamepad controls.</summary>
     public static class GameInput
     {
-        public static readonly InputAction Move, Look, PadLook, Sprint, Jump, Use, Drop, Swap, Fire, Aim, Reload, Pause;
+        public static readonly InputAction Move, Look, PadLook, Sprint, Jump, Use, Drop, Swap, Fire, Aim, Reload, Pause, Kit;
 
         static GameInput()
         {
@@ -23,6 +23,7 @@ namespace CookingTrain
             Fire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger");
             Aim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
             Reload = Button("Reload", "<Keyboard>/r", "<Gamepad>/dpad/down");
+            Kit = Button("Kit", "<Keyboard>/tab", "<Gamepad>/select");
             Pause = Button("Pause", "<Keyboard>/escape", "<Gamepad>/start");
         }
 
@@ -35,7 +36,7 @@ namespace CookingTrain
 
         public static void Enable()
         {
-            foreach (var a in new[] { Move, Look, PadLook, Sprint, Jump, Use, Drop, Swap, Fire, Aim, Reload, Pause }) a.Enable();
+            foreach (var a in new[] { Move, Look, PadLook, Sprint, Jump, Use, Drop, Swap, Fire, Aim, Reload, Pause, Kit }) a.Enable();
         }
     }
 }

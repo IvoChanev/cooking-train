@@ -27,22 +27,22 @@ namespace CookingTrain
                 var p = people[i]; bool ate = i < fed; var goal = ate ? FedSpot(i) : QueueSpot(i - fed);
                 var pos = p.go.transform.localPosition; var d = goal - pos; d.y = 0;
                 if (ate && !p.bowl.activeSelf) p.bowl.SetActive(true);
-                float sp = d.magnitude > .08f ? 1.7f : 0f;
+                float sp = d.magnitude > .08f ? 1.45f : 0f;
                 if (sp > 0) { p.go.transform.localPosition = Vector3.MoveTowards(pos, goal, sp * Time.deltaTime); p.go.transform.localRotation = Quaternion.Slerp(p.go.transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 8f); }
                 else
                 {
                     var face = ate ? (i % 2 == 0 ? new Vector3(7.2f, 0, 0f) : new Vector3(7.2f, 0, -4.6f)) - goal : g.CurPhase.Value == Phase.Travel ? new Vector3(-1, 0, .6f) : i - fed == 0 ? new Vector3(-1, 0, .4f) : Vector3.forward;
                     face.y = 0; p.go.transform.localRotation = Quaternion.Slerp(p.go.transform.localRotation, Quaternion.LookRotation(face), Time.deltaTime * 4f);
                 }
-                p.rig.Speed = sp; p.rig.Carrying = ate; p.rig.Shivering = !ate && sp == 0;
+                p.rig.Speed = sp; p.rig.Carrying = ate; p.rig.CarryHalfWidth = .1f; p.rig.Shivering = !ate && sp == 0;
             }
         }
 
         void Add(int i)
         {
             var kinds = GameAssets.I.villagers; var go = Instantiate(kinds[(i * 7 + stop) % kinds.Length], transform);
-            go.transform.localPosition = QueueSpot(i); go.transform.localScale = Vector3.one * (.86f + (i * 37 % 10) * .022f);
-            var rig = go.GetComponent<HumanoidRig>(); var bowl = GameAssets.I.MakeItem(ItemId.Meal, rig.body); bowl.transform.localPosition = new Vector3(0, 1.05f, .42f); bowl.SetActive(false);
+            go.transform.localPosition = QueueSpot(i); go.transform.localScale = Vector3.one * (.94f + (i * 37 % 10) * .012f);
+            var rig = go.GetComponent<HumanoidRig>(); var bowl = GameAssets.I.MakeItem(ItemId.Meal, rig.Mount); bowl.SetActive(false);
             people.Add(new Person { go = go, rig = rig, bowl = bowl });
         }
         void Clear() { if (people.Count == 0) return; foreach (var p in people) Destroy(p.go); people.Clear(); stop = -1; }

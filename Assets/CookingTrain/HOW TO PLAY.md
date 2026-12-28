@@ -1,51 +1,65 @@
 # Cooking Train
 
-Winter 1946 never ended. You run the last soup train from Warsaw to Marseille. Every stop has hungry people waiting, and nobody can tell you how many.
+The winter of 1946 never ended. You run the last soup train from Warsaw to Marseille. Every stop has hungry people waiting, and nobody can tell you how many.
 
 ## Start
 
-In Unity: **Cooking Train > Open Game Scene**, then press Play and choose **Host a train**.
-To play with others, use **Cooking Train > Build Windows Game** and give everyone the whole `Builds/CookingTrain` folder.
+Run `CookingTrain.exe` and choose **Host a train**. In Unity, use **Cooking Train > Open Game Scene** and press Play.
 
-One player hosts. The others choose **Join a train** and type the host's address, which the host sees in the pause menu (Esc). That address works on the same home network. Over the internet, the host must either forward UDP port 7777 or have everyone join the same VPN (Tailscale, Radmin VPN), then share the address that gives them. The host may need to allow the game through Windows Firewall.
+To play together, one player hosts. The others choose **Join a train** and type the host's address, which the host sees in the pause menu (Esc). Everyone needs the same version of the game.
+
+That address works on the same home network. Over the internet, the host must either forward UDP port 7777 or have everyone join the same VPN (Tailscale, Radmin VPN), then share the address that gives them. The host may need to allow the game through Windows Firewall.
+
+The train stands at the depot until someone opens the regulator.
 
 ## Controls
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
 | Move, look | WASD, mouse | Sticks |
-| Use, hold to work | E | X |
-| Put down | G | B |
+| Use, hold to work or grip a lever | E | X |
+| Drop what you hold (tap), put it down with care (hold) | G | B |
 | Raise or lower weapon | Q | Y |
-| Fire, aim, reload | Left mouse, right mouse, R | RT, LT, D-pad down |
+| Fire, cut, add salt | Left mouse | RT |
+| Aim | Right mouse | LT |
+| Reload | R | D-pad down |
 | Run, jump | Shift, Space | Left stick press, A |
+| Field kit: orders, stores, upgrades | Tab | Select |
 | Pause | Esc | Start |
+
+## Driving
+
+- **Regulator:** four notches of steam. Hold E and push or pull the mouse, or tap E for one notch. Opening it is also how you leave a stop.
+- **Brake:** three notches, worked the same way. Curves have a limit of 40 to 50 km/h, with a board 150 m before. Take one too fast and the train is damaged and meals spill.
+- **Fire:** keep it near 45%. Too low and the train slows and the carriages freeze. Too high and the pressure climbs into the red: open the vent valve. Shovelling well is a matter of timing, so let go of the swing in the marked part.
+- **Clinker:** ash chokes the fire. Go to the firebox with empty hands, hold E and rake with the mouse.
+- **Water:** turn the injector to keep the glass between 40 and 90. It uses steam. A dry boiler is damaged.
+- **The line chart** above the gauges shows the next curves, hills and the station.
+- **Arriving:** brake for the platform yourself and the town remembers it: more hope and more coupons. Come in too fast and the emergency brake throws a tenth of your meals on the floor.
 
 ## Cooking
 
 | Meal | Steps | Makes |
 |---|---|---|
-| Soup | Chop potato, cabbage, beet or tinned meat. Melt a bucket of snow in the pot, add up to 4 chopped pieces. | 1 per piece, +1 for two kinds, +2 for three |
-| Bread | Knead flour, put the dough in the oven. | 2 per dough |
-| Fried meat | Slice tinned meat, put it in the frying pan. | 2 per slice |
+| Soup | Chop potato, cabbage, beet or tinned meat. Melt a bucket of snow in the pot, add up to 4 chopped pieces, stir in circles, salt it when the needle is in the gold. | 1 per piece, +1 for two kinds, +2 for three |
+| Bread | Knead flour with a steady push and pull. Put up to 4 doughs in the oven, turn them once, take them out golden. | 2 per dough |
+| Fried meat | Slice tinned meat, lay up to 2 slices in the pan, flip them in the gold. | 2 per slice |
 
-Everything burns if you leave it too long. Store finished meals in the hot box. Snow comes from the bins outside, between the carriages.
+To chop, slide the knife to the chalk mark and click. Clean cuts, good rhythm and good timing raise the quality: grim, poor, plain, good or superb. Better meals bring more hope, more coupons and rarer upgrades, and a very good batch makes one meal more.
 
-## The train
+Everything burns if you leave it too long, and soup sticks if nobody stirs. Store finished meals in the hot box. Snow comes from the bins outside, between the carriages.
 
-- **Fire:** keep it near 45%. Too low and the train slows and the carriages freeze. Too high and the pressure climbs into the red: turn the vent valve.
-- **Cold:** it is -38°C outside, worse in a blizzard. Your warmth drops fast between carriages. Shut the doors, patch holes, stand by a stove to recover.
-- **Sleep:** when everyone still standing is in a bunk, time runs 7 times faster. Food keeps cooking and the fire keeps burning. An attack, a dying fire or arrival wakes you.
+## Staying alive
+
+- **Cold:** it is -38°C outside, and -54°C in a blizzard. At speed you have about ten seconds before your warmth is gone and your health starts to go. Shut the doors, patch holes, stand by a stove.
+- **Tea:** the table in the sleeper has a few cups for each leg. A cup gives warmth and a little health.
+- **Sleep:** when everyone still standing is in a bunk, time runs 7 times faster. Food keeps cooking and the fire keeps burning, but the train slows for curves by itself. An attack, a dying fire or arrival wakes you.
 - **Planes:** climb to the roof gun. **Tanks:** use a Panzerfaust. **Ambush:** fight off the raiders and clear the barricade from the track.
 
 ## Stops and runs
 
 Carry meals to the platform table before the storm timer runs out, and grab crates and sacks while you are there. Feed everyone and hope rises. Leave people hungry and it falls. At zero hope the run ends.
 
-After each stop the crew votes on 1 of 3 upgrades for this run. The more people you fed, the rarer they are. When the run ends, everyone gets ration stamps to spend on skills, which are kept for good.
+After each stop the crew votes on 1 of 3 upgrades for this run. The more people you fed, the rarer they are. When the run ends, everyone gets food coupons to spend on skills in the journal, which are kept for good.
 
-## Credits
-
-- Skyline photographs, public domain, from Wikimedia Commons: "Nuremberg in ruins 1945 HD-SN-99-02987.JPG", "Ruins of Nuremberg after World War II.jpg", "Bombed cathedral and buildings in post-WWII Germany (5139907063).jpg".
-- Fonts: VT323 (SIL Open Font License) and Special Elite (Apache License). Licences are in `Art/Fonts`.
-- All other models, textures and sounds are generated by the scripts in `Editor`.
+Where the models, photographs and fonts come from is in [CREDITS](CREDITS.md).

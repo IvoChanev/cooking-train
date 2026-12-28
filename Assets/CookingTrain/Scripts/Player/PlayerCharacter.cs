@@ -118,11 +118,11 @@ namespace CookingTrain
             if (Lost(pos)) { ServerKill("lost in the snow"); return; }
 
             float scale = gm.Warp.Value ? 2f : 1f;
-            float rate = gm.CurPhase.Value is Phase.Depot or Phase.Reward ? 6f : gm.WarmthRate(pos, Mods.For(this, Stat.ColdResist));
+            float rate = gm.CurPhase.Value is Phase.Depot or Phase.Reward ? 6f : gm.WarmthRate(pos, Mods.For(this, Stat.ColdResist)) * (OnGun ? .32f : 1f); // the sandbags keep the worst of the wind off
             if (BunkIndex.Value >= 0 && rate > -2f) rate += 2.5f;
             Warmth.Value = Mathf.Clamp(Warmth.Value + rate * dt * scale, 0, 100);
 
-            if (Warmth.Value <= 0) ServerDamage(7f * dt, true);
+            if (Warmth.Value <= 0) ServerDamage(13f * dt, true);
             else if (Warmth.Value > 60 && Time.time - lastHurtAt > 6f)
                 Health.Value = Mathf.Min(MaxHealth, Health.Value + (BunkIndex.Value >= 0 ? 4f : .7f) * dt * scale);
         }
@@ -176,17 +176,17 @@ namespace CookingTrain
         public int RoomFor(ItemId id) => Held.Value.Empty ? CarryLimit(id) : Held.Value.Id == id ? Mathf.Max(0, CarryLimit(id) - Held.Value.Count) : 0;
 
         /// <summary>Adds up to count of an item to the hands and returns how many fitted.</summary>
-        public int ServerGive(ItemId id, int count)
+        public int ServerGive(ItemId id, int count, int quality = ItemStack.Plain)
         {
             int n = Mathf.Min(count, RoomFor(id));
-            if (n > 0) Held.Value = new ItemStack(id, (Held.Value.Empty ? 0 : Held.Value.Count) + n);
+            if (n > 0) Held.Value = Held.Value.Empty ? new ItemStack(id, n, quality) : Held.Value.Plus(n, quality);
             return n;
         }
 
         void ServerDrop()
         {
             if (Held.Value.Empty) return;
-            WorldItem.ServerSpawn(Held.Value, WorldItem.RestingPoint(Position + Vector3.up * .8f));
+            WorldItem.ServerSpawn(Held.Value, WorldItem.RestingPoint(Position + Vector3.up * .8f), Position + Vector3.up * 1.1f);
             Held.Value = ItemStack.None;
         }
 
@@ -195,14 +195,14 @@ namespace CookingTrain
         {
             if (Held.Value.Empty || Busy) return;
             if ((at - Position).magnitude > 3.6f) at = Position + Vector3.up * .5f;
-            WorldItem.ServerSpawn(Held.Value, WorldItem.RestingPoint(at));
+            WorldItem.ServerSpawn(Held.Value, WorldItem.RestingPoint(at), Position + Vector3.up * 1.25f);
             Held.Value = ItemStack.None;
         }
 
         // ---- Interaction (server) ------------------------------------------------------------------------------
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void InteractRpc(NetworkBehaviourReference target)
+        public void InteractRpc(NetworkBehaviourReference target, float skill = .5f)
         {
             if (Life.Value != LifeState.Alive || !target.TryGet(out Interactable it)) return;
             float away = (it.UsePoint - (Position + Vector3.up)).magnitude; var info = it.Query(this);
@@ -210,7 +210,7 @@ namespace CookingTrain
 #if DEVELOPMENT_BUILD
             if (!ok) Debug.Log($"[AP] REFUSED {it.name} for player {OwnerClientId}: {away:0.0} m away, reach {it.Reach + 1.5f:0.0}, prompt \"{info.Text}\"");
 #endif
-            if (ok) it.ServerUse(this);
+            if (ok) it.ServerUse(this, Mathf.Clamp01(skill));
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] public void LeaveSeatRpc() { ServerWake(); ServerLeaveGun(); }

@@ -17,7 +17,7 @@ namespace CookingTrain
         class Chunk { public int k; public GameObject ground; public int groundKind; public readonly List<(int kind, GameObject go)> props = new(); public Transform root; }
         readonly Dictionary<int, Chunk> live = new(); readonly List<int> remove = new();
         readonly Dictionary<int, Stack<GameObject>> pool = new();
-        Material sky, backL, backR; Transform skyT; ParticleSystem snow;
+        Material sky, backL, backR; Transform skyT; ParticleSystem snow, drift, streaks; float haze = .4f;
         float menuDistance; int skyline = -1;
 
         struct Mood { public Color fog, top, sun; public float light, far; public Mood(string f, string t, string s, float l, float d) { fog = Hex(f); top = Hex(t); sun = Hex(s); light = l; far = d; } }
@@ -40,11 +40,18 @@ namespace CookingTrain
             sky = new Material(a.skyMaterial); backL = new Material(a.backdropMaterial); backR = new Material(a.backdropMaterial);
             skyT = MeshObject("Sky", Dome(), sky).transform;
             MeshObject("Backdrop L", Strip(-1), backL); MeshObject("Backdrop R", Strip(1), backR);
-            snow = FxManager.MakeSystem("Snowfall", transform, a.particleAlpha, 4000);
-            var m = snow.main; m.simulationSpace = ParticleSystemSimulationSpace.World; m.startLifetime = 2.6f; m.startSize = new ParticleSystem.MinMaxCurve(.025f, .07f); m.startSpeed = 0; m.startColor = new Color(.92f, .95f, 1f, .9f);
+            snow = FxManager.MakeSystem("Snowfall", transform, a.particleSnow, 6500);
+            var m = snow.main; m.simulationSpace = ParticleSystemSimulationSpace.World; m.startLifetime = 2.6f; m.startSize = new ParticleSystem.MinMaxCurve(.03f, .085f); m.startSpeed = 0; m.startColor = new Color(.92f, .95f, 1f, .9f);
             var sh = snow.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(34, 14, 44);
             var v = snow.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
             snow.Play();
+            // Loose snow torn off the ground, rolling past in long veils.
+            drift = FxManager.MakeSystem("Drift", transform, a.particleHaze, 260); m = drift.main; m.startLifetime = 3.4f; m.startSize = new ParticleSystem.MinMaxCurve(3.5f, 8f); m.startSpeed = 0; m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f); m.startColor = new Color(.80f, .84f, .90f, .13f);
+            sh = drift.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(52, 3.4f, 60); v = drift.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
+            var fade = drift.colorOverLifetime; fade.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .3f), new GradientAlphaKey(1, .6f), new GradientAlphaKey(0, 1) }); fade.color = gr; drift.Play();
+            streaks = FxManager.MakeSystem("Blown snow", transform, a.particleSnow, 900); m = streaks.main; m.startLifetime = 1.1f; m.startSize = new ParticleSystem.MinMaxCurve(.02f, .045f); m.startSpeed = 0; m.startColor = new Color(.92f, .95f, 1f, .7f);
+            sh = streaks.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(16, 5, 20); v = streaks.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
+            var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.renderMode = ParticleSystemRenderMode.Stretch; sr.velocityScale = .022f; sr.lengthScale = 1.4f; sr.maxParticleSize = .05f; streaks.Play();
         }
 
         GameObject MeshObject(string n, Mesh mesh, Material mat)
@@ -100,15 +107,17 @@ namespace CookingTrain
             float stop = progress > .5f ? stopNext : stopHere;
             station.position = new Vector3(0, InGame && Mathf.Abs(stop - dist) < 260f ? 0 : -500, stop - dist);
 
-            Scroll(dist, stopHere, stopNext);
+            Scroll(dist, stopHere, stopNext); Boards(dist);
             ApplyMood(leg, progress, storm, dist);
 
             var cam = RetroCamera.I != null ? RetroCamera.I.Cam.transform.position : Vector3.zero;
             skyT.position = cam;
             snow.transform.position = cam + new Vector3(0, 5f, 6f + Mathf.Min(speed, 20f) * .5f);
-            var v = snow.velocityOverLifetime; float wind = storm ? 7f : 1.6f;
+            var v = snow.velocityOverLifetime; float gust = AudioManager.Gustiness, wind = (storm ? 8f : 2f) + gust * 6f; haze = Mathf.Lerp(haze, gust, Time.deltaTime * .5f);
             v.x = new ParticleSystem.MinMaxCurve(-wind * .3f, wind); v.y = new ParticleSystem.MinMaxCurve(storm ? -6f : -3.6f, -2.2f); v.z = new ParticleSystem.MinMaxCurve(-Mathf.Min(speed, 24f) - 1f, -Mathf.Min(speed, 24f) + .5f);
-            var e = snow.emission; e.rateOverTime = storm ? 1500 : 520;
+            var e = snow.emission; e.rateOverTime = storm ? 2300 : 1250 + 500 * gust;
+            float back = Mathf.Min(speed, 24f); drift.transform.position = new Vector3(cam.x, 1.2f, cam.z + 14f + back * 1.2f); v = drift.velocityOverLifetime; v.x = new ParticleSystem.MinMaxCurve(wind * .5f, wind * 1.3f); v.y = new ParticleSystem.MinMaxCurve(-.1f, .5f); v.z = new ParticleSystem.MinMaxCurve(-back - 1.5f, -back + .5f); e = drift.emission; e.rateOverTime = storm ? 60 : 16 + 40 * gust;
+            streaks.transform.position = cam + new Vector3(-3f, 1f, 4f + back * .4f); v = streaks.velocityOverLifetime; v.x = new ParticleSystem.MinMaxCurve(wind * 1.1f, wind * 2f); v.y = new ParticleSystem.MinMaxCurve(-2.4f, .4f); v.z = new ParticleSystem.MinMaxCurve(-back - 3f, -back); e = streaks.emission; e.rateOverTime = (storm ? 550 : 60 + 420 * gust) * (PlayerController.Outdoors ? 1f : .5f);
         }
 
         void ApplyMood(int leg, float t, bool storm, float dist)
@@ -116,9 +125,9 @@ namespace CookingTrain
             var a = moods[leg]; var b = moods[Mathf.Min(leg + 1, moods.Length - 1)];
             t = Mathf.SmoothStep(0, 1, t);
             Color fog = Color.Lerp(a.fog, b.fog, t), top = Color.Lerp(a.top, b.top, t), sun = Color.Lerp(a.sun, b.sun, t);
-            float light = Mathf.Lerp(a.light, b.light, t), far = Mathf.Lerp(a.far, b.far, t);
-            if (storm) { fog = Color.Lerp(fog, new Color(.7f, .74f, .78f) * Mathf.Max(.35f, light), .5f); far *= .42f; }
-            Shader.SetGlobalVector("_PsxFogColor", fog.linear); Shader.SetGlobalVector("_PsxFogParams", new Vector4(far * .1f, far, 0, 0));
+            float light = Mathf.Lerp(a.light, b.light, t), far = Mathf.Lerp(a.far, b.far, t) * Mathf.Lerp(.72f, .46f, haze);
+            if (storm) { fog = Color.Lerp(fog, new Color(.7f, .74f, .78f) * Mathf.Max(.35f, light), .5f); far *= .62f; }
+            Shader.SetGlobalVector("_PsxFogColor", fog.linear); Shader.SetGlobalVector("_PsxFogParams", new Vector4(far * .05f, far, 0, 0));
             Shader.SetGlobalVector("_PsxSkyAmbient", Color.Lerp(fog, top, .3f).linear * (.85f * light)); Shader.SetGlobalVector("_PsxGroundAmbient", fog.linear * (.42f * light));
             Shader.SetGlobalVector("_PsxSunDir", new Vector3(-.55f, .5f, .35f).normalized); Shader.SetGlobalVector("_PsxSunColor", sun.linear * (.55f * light));
             sky.SetVector("_Horizon", fog.linear); sky.SetVector("_Top", top.linear); sky.SetVector("_Glow", sun.linear); sky.SetFloat("_Scroll", dist * .0004f);
@@ -127,8 +136,25 @@ namespace CookingTrain
             // Photographs swap in mid-journey while they are faded out.
             int want = (t > .5f ? leg + 1 : leg) % Mathf.Max(1, GameAssets.I.skylines.Length);
             if (want != skyline) { skyline = want; backL.mainTexture = GameAssets.I.skylines[want]; backR.mainTexture = GameAssets.I.skylines[(want + 1) % GameAssets.I.skylines.Length]; }
-            float show = Mathf.Clamp01(Mathf.Abs(t - .5f) * 9f) * (storm ? .15f : 1f);
+            float show = Mathf.Clamp01(Mathf.Abs(t - .5f) * 9f) * (storm ? .08f : Mathf.Lerp(.62f, .3f, haze));
             foreach (var m in new[] { backL, backR }) { m.SetFloat("_Show", show); m.SetVector("_Fog", fog.linear); m.SetVector("_Ink", (top * .55f).linear); m.SetFloat("_Scroll", dist * .00016f * (m == backL ? 1 : -1)); }
+        }
+
+        // ---- Speed boards ---------------------------------------------------------------------------------------
+
+        readonly List<(Transform t, WorldText text)> boards = new();
+        /// <summary>A board in the snow gives the limit well before every curve, and an end board clears it.</summary>
+        void Boards(float dist)
+        {
+            int n = 0; if (InGame) foreach (var s in Route.Plan(GameManager.I.Seed.Value, GameManager.I.Leg.Value))
+            {
+                if (!s.Curve) continue; foreach (var (at, text) in new[] { (s.From - 150f, Mathf.RoundToInt(Route.Kmh(s.Limit)).ToString()), (s.To, "END") })
+                {
+                    float z = at - dist; if (z < -40f || z > 190f) continue; if (n == boards.Count) { var g = Instantiate(GameAssets.I.speedBoard, transform); boards.Add((g.transform, g.GetComponentInChildren<WorldText>())); }
+                    var b = boards[n++]; if (!b.t.gameObject.activeSelf) b.t.gameObject.SetActive(true); b.t.position = new Vector3(3.1f, 0, z); b.text.Text = text; b.text.transform.localScale = Vector3.one * (text.Length > 2 ? .62f : 1f);
+                }
+            }
+            for (; n < boards.Count; n++) if (boards[n].t.gameObject.activeSelf) boards[n].t.gameObject.SetActive(false);
         }
 
         // ---- Chunks --------------------------------------------------------------------------------------------

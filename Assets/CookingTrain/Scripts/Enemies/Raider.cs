@@ -6,7 +6,7 @@ namespace CookingTrain
     /// <summary>Starving men with nothing to lose. Most climb aboard and brawl, some hang back and shoot.</summary>
     public class Raider : Enemy
     {
-        public HumanoidRig rig; public GameObject rifle, club;
+        public HumanoidRig[] kinds; public GameObject rifle, club; HumanoidRig rig;
         readonly NetworkVariable<bool> gunner = new();
         readonly NetworkVariable<byte> swings = new();
         const float RunSpeed = 4.3f, AboardSpeed = 2.7f;
@@ -16,7 +16,9 @@ namespace CookingTrain
         {
             base.OnNetworkSpawn();
             if (IsServer) gunner.Value = Random.value < .3f && NetworkObjectId % 2 == 0;
-            last = transform.position;
+            int kind = (int)(NetworkObjectId % (ulong)kinds.Length); for (int i = 0; i < kinds.Length; i++) kinds[i].gameObject.SetActive(i == kind); rig = kinds[kind];
+            club.transform.SetParent(rig.bones[HumanoidRig.HandR], false); club.transform.localPosition = new Vector3(0, -.07f, .02f); club.transform.localRotation = Quaternion.Euler(-12, 0, 0);
+            last = transform.position; rifle.transform.SetParent(rig.Mount, false); rifle.transform.localPosition = Vector3.zero; rifle.transform.localRotation = Quaternion.identity;
             swings.OnValueChanged += (_, _) => rig.Swing();
         }
 

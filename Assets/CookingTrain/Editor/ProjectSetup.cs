@@ -30,6 +30,8 @@ namespace CookingTrain.EditorTools
 
         static void MakeBuild(string path, BuildOptions options)
         {
+            // Direct3D 12 crashes while the game shuts down on some machines, and nothing here needs it.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
             AddSceneToBuild(); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { GameBuilder.ScenePath }, locationPathName = path, target = BuildTarget.StandaloneWindows64, options = options });
             Debug.Log($"Build {r.summary.result}: {r.summary.totalErrors} errors, {r.summary.outputPath}"); if (r.summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1); else if (!Application.isBatchMode) EditorUtility.RevealInFinder(path);
         }
