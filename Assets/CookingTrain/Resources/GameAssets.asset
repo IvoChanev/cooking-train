@@ -1,0 +1,271 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62dc6654499e62e46b1dfe2c55c0dcef, type: 3}
+  m_Name: GameAssets
+  m_EditorClassIdentifier: CookingTrain.Runtime::CookingTrain.GameAssets
+  playerPrefab: {fileID: 1748622320737992664, guid: 7caf9f150c3951e4a965c525f22d1efd, type: 3}
+  worldItemPrefab: {fileID: 1806404305617446957, guid: c848c3474327beb4da7457fb64a91d04, type: 3}
+  enemyPrefabs:
+  - {fileID: 1498820961192612893, guid: 95ea414ddaf010248a05d6190cb228c4, type: 3}
+  - {fileID: 7430499436167098424, guid: 8468d564e1b1dac4dbfb911f29dec978, type: 3}
+  - {fileID: 7402225296417310827, guid: 330062a493ccf4e4ba7f397cf240cec5, type: 3}
+  itemModels:
+  - {fileID: 0}
+  - {fileID: 4860949612473818256, guid: be8156c550204cd42b2badc66e4033d9, type: 3}
+  - {fileID: 7506346514237701444, guid: 8f6c198c6549a404292d1f57c373b871, type: 3}
+  - {fileID: 4852952674623862259, guid: adf978e51e3aa1c43a18631220bd98aa, type: 3}
+  - {fileID: 4640729271878978384, guid: 3d1a2193bbbb0df40a18676471c16502, type: 3}
+  - {fileID: 4353805308182062752, guid: b0887218cb9178e4cbc371d33393d454, type: 3}
+  - {fileID: 4848309034087647968, guid: 453462f26fd2815439677b4b8888677b, type: 3}
+  - {fileID: 644633807806191591, guid: 1753615feca9da34e98db10cccfe4338, type: 3}
+  - {fileID: 3177534064697338130, guid: 044567d24fa9ad0429ba286eff588810, type: 3}
+  - {fileID: 6751937439077861748, guid: 7dd790c4c74243541b6cf46cc8d1c8d9, type: 3}
+  - {fileID: 6462331117070488406, guid: e10de59590035cd44992b42c21f9e9b9, type: 3}
+  - {fileID: 8816043458602543450, guid: 6a85bf45d7981cd418f0c03e6ecc20cd, type: 3}
+  - {fileID: 9200095577315616937, guid: cc0fa3fa706a38c4eb625d1e15c3b8de, type: 3}
+  - {fileID: 754769691410089784, guid: f266f845f40fb2d42883010c173ec263, type: 3}
+  - {fileID: 411067203706626867, guid: a679a3b5dcc5c994384dcdccddf0c67d, type: 3}
+  - {fileID: 1478370449408064132, guid: 845fa58b3f0848640bf7b9fec81598bd, type: 3}
+  - {fileID: 5382173531363439248, guid: c009f54f043002c4a848f4755daaaab0, type: 3}
+  - {fileID: 4066026877731270367, guid: fda21ad681696894687d2d8b35c0e303, type: 3}
+  weaponModels:
+  - {fileID: 6099317017890734833, guid: f069a44f5c0516f499a012da368e80d7, type: 3}
+  - {fileID: 8850037330779384957, guid: db1955915d6aa224b849a06133e9115a, type: 3}
+  - {fileID: 4763573771650883900, guid: 886bae0a8c7e3a1429004e65c858b773, type: 3}
+  - {fileID: 5148974519208864817, guid: 43dcc064bc50ad340ba13759bf707779, type: 3}
+  villagers:
+  - {fileID: 4665036159898073107, guid: f76cfd2348be8b448b7ed8c31901aff5, type: 3}
+  - {fileID: 311683780711487071, guid: efd61ea1b4935b94ba5cf1ef38b20fe6, type: 3}
+  - {fileID: 3599173591496511306, guid: de6a665a161cec148bd25769a17dc739, type: 3}
+  - {fileID: 2702138418934689636, guid: 7b7222c096602bf408b0b065a8346835, type: 3}
+  - {fileID: 4847526756189344096, guid: ec5a5727ff5cf8541b624770fb248d1c, type: 3}
+  - {fileID: 5679667308033805978, guid: 82c67f62eda40e0468637ea4b50488e1, type: 3}
+  groundChunks:
+  - {fileID: 9071908255398543556, guid: 5309a4ab02a8b0b4882da407cffa8386, type: 3}
+  - {fileID: 4326828482506721614, guid: c957911046e2a2f4fb32c1457e97afa2, type: 3}
+  - {fileID: 6190910068936314465, guid: 158994ebbf18ed9448de6803eb317000, type: 3}
+  scenery:
+  - prefab: {fileID: 582876506660221367, guid: ccc2e25346a4000468efd150a02d3ddd, type: 3}
+    minX: 9
+    maxX: 70
+    weight: 5
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0
+    faceTrack: 0
+  - prefab: {fileID: 913551258899568770, guid: e757837e98c43ea488fa087ddd217374, type: 3}
+    minX: 9
+    maxX: 70
+    weight: 5
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0
+    faceTrack: 0
+  - prefab: {fileID: 230794407548834097, guid: 568968539e3ad0b4892bd21eb40c6c7d, type: 3}
+    minX: 8
+    maxX: 60
+    weight: 3
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.2
+    faceTrack: 0
+  - prefab: {fileID: 746240837921401749, guid: 55c5150779e188c4eac3b16ed4821c99, type: 3}
+    minX: 7
+    maxX: 60
+    weight: 4
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.2
+    faceTrack: 0
+  - prefab: {fileID: 7553473597157123424, guid: bfc58c9245e2c20469098df5cce5743e, type: 3}
+    minX: 7
+    maxX: 40
+    weight: 2
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0
+    faceTrack: 0
+  - prefab: {fileID: 3173417698860053255, guid: 4f217943f92b28e4c8b756b0e0175cf5, type: 3}
+    minX: 31
+    maxX: 70
+    weight: 4
+    minScale: 0.85
+    maxScale: 1.25
+    town: 1
+    faceTrack: 1
+  - prefab: {fileID: 1398040629257277000, guid: 5fc74dd5c7fceab47988f7e0be486264, type: 3}
+    minX: 30
+    maxX: 66
+    weight: 4
+    minScale: 0.85
+    maxScale: 1.25
+    town: 1
+    faceTrack: 1
+  - prefab: {fileID: 5796725219661379041, guid: f292234965ef49249aca9cb1e2e0a642, type: 3}
+    minX: 33
+    maxX: 75
+    weight: 4
+    minScale: 0.85
+    maxScale: 1.25
+    town: 1
+    faceTrack: 1
+  - prefab: {fileID: 7939411824500456492, guid: bdd7ee5b206c5904d8e8dee7426386c1, type: 3}
+    minX: 30
+    maxX: 60
+    weight: 1
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.3
+    faceTrack: 1
+  - prefab: {fileID: 5454706566854933406, guid: ec9c2841b84e841408ea989da08a60da, type: 3}
+    minX: 42
+    maxX: 80
+    weight: 0.8
+    minScale: 0.9
+    maxScale: 1.1
+    town: 0.9
+    faceTrack: 1
+  - prefab: {fileID: 5995704169930588113, guid: ae5c159982ba92f4bbbe443525e2930e, type: 3}
+    minX: 28
+    maxX: 60
+    weight: 1.6
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.8
+    faceTrack: 0
+  - prefab: {fileID: 8371350103106097621, guid: c03e6113b2326a04c9262649f7eff984, type: 3}
+    minX: 6.5
+    maxX: 26
+    weight: 2.4
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.5
+    faceTrack: 0
+  - prefab: {fileID: 5912947144023547150, guid: ac090b2269554f048943e7d0d1f17fb2, type: 3}
+    minX: 6.5
+    maxX: 30
+    weight: 2
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.4
+    faceTrack: 0
+  - prefab: {fileID: 6100225878461934035, guid: 7a1be087fe5f34e4ca7ba02423fed20a, type: 3}
+    minX: 9
+    maxX: 34
+    weight: 1.3
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.4
+    faceTrack: 0
+  - prefab: {fileID: 7781739629141268857, guid: 2c324cce23b021f448100daca0df0186, type: 3}
+    minX: 14
+    maxX: 50
+    weight: 0.9
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.1
+    faceTrack: 0
+  - prefab: {fileID: 5352194015367742089, guid: e84ec20032127784296174739a4b673f, type: 3}
+    minX: 7
+    maxX: 30
+    weight: 1.6
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.3
+    faceTrack: 0
+  - prefab: {fileID: 4442738593695550656, guid: 75e9eb005fe7e4349afcae412963f212, type: 3}
+    minX: 9
+    maxX: 45
+    weight: 1.6
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.5
+    faceTrack: 0
+  - prefab: {fileID: 8308508810315430254, guid: 7296d84c6f1450c489e5a280338308c5, type: 3}
+    minX: 7.5
+    maxX: 24
+    weight: 1.2
+    minScale: 0.85
+    maxScale: 1.25
+    town: 0.7
+    faceTrack: 1
+  skylines:
+  - {fileID: 2800000, guid: f9339e630384262468d39292a3e99449, type: 3}
+  - {fileID: 2800000, guid: 7e2ca28f16858f04a95055fe9a8b2a7f, type: 3}
+  - {fileID: 2800000, guid: 25d4ba039a3201c4c99b8f0ae0072a4a, type: 3}
+  itemIcons:
+  - {fileID: 0}
+  - {fileID: 2800000, guid: 46bbe40777aa80241a6006e9c925849b, type: 3}
+  - {fileID: 2800000, guid: 1bc24dfc484234540b9c79921c22a567, type: 3}
+  - {fileID: 2800000, guid: 7a83f9a7dc4a3844f924256a0afad116, type: 3}
+  - {fileID: 2800000, guid: 42ca498f1f4097b4bae7d466c0a06e2b, type: 3}
+  - {fileID: 2800000, guid: fbdbd7691e86951488b974fb18c186cb, type: 3}
+  - {fileID: 2800000, guid: 1d9f6e3c8e39f4343b0da67991969844, type: 3}
+  - {fileID: 2800000, guid: 46e4f1af608cb2545bbee74963430272, type: 3}
+  - {fileID: 2800000, guid: 1eaac85b1ec169340b94f04ba41e91ab, type: 3}
+  - {fileID: 2800000, guid: 998b774d070923a47be0031aa2ec16c3, type: 3}
+  - {fileID: 2800000, guid: 2ee923bfc5394f14998b67b76167400e, type: 3}
+  - {fileID: 2800000, guid: 1003f2c7c32a4b24cb9b9de4250e16a7, type: 3}
+  - {fileID: 2800000, guid: 945b807149b5b814989ad8fcc4ac9f2c, type: 3}
+  - {fileID: 2800000, guid: 24ae099e8af8e0d4196789ba992aeda3, type: 3}
+  - {fileID: 2800000, guid: 42ffd31ee9887cf4898944eec5f9678b, type: 3}
+  - {fileID: 2800000, guid: 2baad4e9e13979246a27cff521826473, type: 3}
+  - {fileID: 2800000, guid: 8d05394a964a64a49a7f82a27a661ec1, type: 3}
+  - {fileID: 2800000, guid: 92ddbb5f3ee0a584a9e2d8ebaf079bf2, type: 3}
+  sfx:
+  - {fileID: 8300000, guid: 0cf6b12a8cbcf414a9b7cde32e529fb9, type: 3}
+  - {fileID: 8300000, guid: 653733ddcdb27e44185f2776be22119b, type: 3}
+  - {fileID: 8300000, guid: 1220cfbb943a1ad46b76c872a36f224f, type: 3}
+  - {fileID: 8300000, guid: f54d9ecfb5a66cc45b74e8f639bd694a, type: 3}
+  - {fileID: 8300000, guid: 4ef9d6be03f66fd4d9ce3b01b7132ea4, type: 3}
+  - {fileID: 8300000, guid: fb8f21bf617bd0f42b0cb2134ccccc24, type: 3}
+  - {fileID: 8300000, guid: 008bc01cd7d00ba418607684924e826b, type: 3}
+  - {fileID: 8300000, guid: c251a18f8ef27a44e9a2080a46c85a51, type: 3}
+  - {fileID: 8300000, guid: 05b768b7c847753439981875da192eb8, type: 3}
+  - {fileID: 8300000, guid: 0f5c3525feb3b6049be3f492b2c0b1e3, type: 3}
+  - {fileID: 8300000, guid: f77a85370aab08e4cb10cc2759ca2ec7, type: 3}
+  - {fileID: 8300000, guid: c11ea4ad2d7cbb849934d52555b1fccc, type: 3}
+  - {fileID: 8300000, guid: a413289102bc9214db948f79198bdf59, type: 3}
+  - {fileID: 8300000, guid: f02fdefe3343c234888024b71c751639, type: 3}
+  - {fileID: 8300000, guid: 7cfc17842251f6f43b020f621549156a, type: 3}
+  - {fileID: 8300000, guid: 2f2938f4cdd49b6459922808ef1911b5, type: 3}
+  - {fileID: 8300000, guid: a265cef6fa81b594480c0ee7d04d4269, type: 3}
+  - {fileID: 8300000, guid: 69385b27906ee314f9810f737e24e6e3, type: 3}
+  - {fileID: 8300000, guid: 4bde8015da7f9254b821555019894dcb, type: 3}
+  - {fileID: 8300000, guid: eeeca2128fb794740a19b33e81a7b1b5, type: 3}
+  - {fileID: 8300000, guid: 120f01a032523ab49add349fdeae189a, type: 3}
+  - {fileID: 8300000, guid: 5a1a28d398cce3242b959aae277804e9, type: 3}
+  - {fileID: 8300000, guid: a67c12aa92038ad4aa0b37736f7ff396, type: 3}
+  - {fileID: 8300000, guid: d4380cec2605db442ba83e3f47156d50, type: 3}
+  - {fileID: 8300000, guid: 36436bce251ba044c8f6215f3052fbe8, type: 3}
+  - {fileID: 8300000, guid: b169b91a10c843d4fb5a5244cc6d565b, type: 3}
+  - {fileID: 8300000, guid: c4bada17a28d9df489fffd07f2811418, type: 3}
+  - {fileID: 8300000, guid: 8a877cca6b654c84fafddd07e92e6dd6, type: 3}
+  - {fileID: 8300000, guid: daba41f4d0bef3649bef8452ab24bc4c, type: 3}
+  - {fileID: 8300000, guid: b546dff5377483e45aab0c0fea153cee, type: 3}
+  - {fileID: 8300000, guid: 9d53e7963f3eef3448b652ff349d26f0, type: 3}
+  loops:
+  - {fileID: 8300000, guid: 082964fb7e326444e8adc22a436adf12, type: 3}
+  - {fileID: 8300000, guid: 9a9ea7691f3348c4e977437cdfd83904, type: 3}
+  - {fileID: 8300000, guid: c5afc6da975f03e4ba0d49e63de770f4, type: 3}
+  - {fileID: 8300000, guid: 90c33e241939c474d89d89eea4d4b900, type: 3}
+  - {fileID: 8300000, guid: f52a617726c69894e9fd6cba7df73f79, type: 3}
+  - {fileID: 8300000, guid: 35522bbb2ed3eb649adb79289a5d12ae, type: 3}
+  - {fileID: 8300000, guid: dfcea157e291f93418dbf58883a86cee, type: 3}
+  displayFont: {fileID: 12800000, guid: 69f1690f70b6ed749bf102c7ed116092, type: 3}
+  bodyFont: {fileID: 12800000, guid: 3c5f3bb81d13353489d056d4a812e225, type: 3}
+  skyMaterial: {fileID: 2100000, guid: 821404655757bc54a9dd6ea47cb45816, type: 2}
+  backdropMaterial: {fileID: 2100000, guid: 86804e5149eabaa4d9ca27f97c3d260d, type: 2}
+  particleAlpha: {fileID: 2100000, guid: 199aafaf6dbb1514a83731bb3f5fdbec, type: 2}
+  particleAdd: {fileID: 2100000, guid: a6f248ebcb407cf499c906df64f753be, type: 2}
+  retroUi: {fileID: 2100000, guid: f3d9593c9367e5d4ca4b9d04321be0c0, type: 2}
+  paper: {fileID: 2800000, guid: 5f59584ebc355f74d85ffe417db45daa, type: 3}

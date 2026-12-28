@@ -1,0 +1,3 @@
+{ "name": "CookingTrain.Editor", "rootNamespace": "CookingTrain.EditorTools", "includePlatforms": ["Editor"],
+  "references": ["CookingTrain.Runtime","Unity.Netcode.Runtime","Unity.Netcode.Editor","Unity.InputSystem","UnityEngine.UI","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],
+  "autoReferenced": true }
