@@ -21,7 +21,9 @@ namespace CookingTrain
         {
             if (!IsSpawned) return;
             panel.localPosition = Vector3.MoveTowards(panel.localPosition, new Vector3(Open.Value ? 1.02f : 0, 0, 0), Time.deltaTime * 4.5f);
-            blocker.enabled = panel.localPosition.x < .6f;
+            // A door never closes on somebody who is standing in it.
+            var me = PlayerController.Local; bool inWay = me != null && !blocker.enabled && Mathf.Abs(me.transform.position.z - transform.position.z) < .42f && Mathf.Abs(me.transform.position.x - transform.position.x) < 1.2f && Mathf.Abs(me.transform.position.y - TrainLayout.FloorY) < 1f;
+            blocker.enabled = panel.localPosition.x < .6f && !inWay;
         }
     }
 }

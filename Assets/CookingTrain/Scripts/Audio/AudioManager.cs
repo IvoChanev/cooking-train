@@ -43,6 +43,10 @@ namespace CookingTrain
         /// <summary>The next voice that is not busy, so a run of small sounds never cuts off a gunshot.</summary>
         static AudioSource Voice() { for (int n = 0; n < i.pool.Count; n++) { var s = i.pool[i.next]; i.next = (i.next + 1) % i.pool.Count; if (!s.isPlaying) return s; } var o = i.pool[i.next]; i.next = (i.next + 1) % i.pool.Count; return o; }
 
+        /// <summary>Started with -mute, or by an automated test.</summary>
+        public static bool Muted = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-mute") >= 0 || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ct-scenario") >= 0;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Hush() { if (Muted) AudioListener.volume = 0; }
+
         public static void Play(Sfx sfx, Vector3 at, float volume = 1f, float pitch = 1f, float range = 18f)
         {
             if (i == null) return;
@@ -57,7 +61,7 @@ namespace CookingTrain
 
         void Update()
         {
-            AudioListener.volume = SaveData.Current.volume;
+            AudioListener.volume = Muted ? 0 : SaveData.Current.volume;
             var g = GameManager.I; bool game = g != null && g.IsSpawned; float dt = Time.deltaTime; var me = PlayerCharacter.Local;
             bool leaky = false; int car = -1;
             if (game && me != null) { car = TrainLayout.CarAt(RetroCamera.I.Cam.transform.position); foreach (var d in Door.All) leaky |= d.Car == car && d.Open.Value; foreach (var b in Breach.All) leaky |= b.Car == car && b.Open.Value; }

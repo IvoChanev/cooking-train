@@ -143,7 +143,7 @@ namespace CookingTrain
     public class SaveData
     {
         public int stamps, bestStop, totalFed, runs; public uint skills; public string playerName = "";
-        public string lastAddress = "127.0.0.1"; public float volume = .8f, sensitivity = 1f; public int pixelHeight = 300; public bool fullscreen = true;
+        public float volume = .8f, sensitivity = 1f; public int pixelHeight = 300; public bool fullscreen = true;
 
         static SaveData current;
         static string Path => System.IO.Path.Combine(Application.persistentDataPath, FileName);

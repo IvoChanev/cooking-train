@@ -111,7 +111,7 @@ namespace CookingTrain
         {
             if (i == null || GameAssets.I.shellModel == null) return; Case c = i.cases.Find(x => x.life <= 0); if (c == null) { if (i.cases.Count > 24) return; c = new Case { go = Instantiate(GameAssets.I.shellModel, i.transform) }; i.cases.Add(c); }
             c.go.SetActive(true); c.go.transform.position = at; c.go.transform.rotation = Random.rotation; c.go.transform.localScale = Vector3.one * size; c.vel = velocity + Random.insideUnitSphere * .3f; c.spin = Random.onUnitSphere * 900f; c.life = 6f; c.landed = false;
-            c.floor = Physics.Raycast(at, Vector3.down, out var h, 6f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y + .008f : at.y - 6f;
+            c.floor = Physics.Raycast(at, Vector3.down, out var h, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? h.point.y + .008f : at.y - 6f;
         }
 
         static void Light(Vector3 at, Color c, float intensity, float range, float life)

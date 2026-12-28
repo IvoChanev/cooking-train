@@ -29,13 +29,19 @@ A co-op roguelike for 1 to 4 players about running a soup train across a frozen 
 2. Choose **Cooking Train > Open Game Scene** and press Play.
 3. To make your own build, choose **Cooking Train > Build Windows Game**.
 
-One player hosts and the others join by address. Everyone needs the same version. This works directly on a home network. Over the internet, the host forwards UDP port 7777 or everyone joins the same VPN.
+One player chooses **Host a train** and gets a train code. The others choose **Join a train** and type it, from any network. There are no ports to open and no accounts to make. Everyone needs the same version.
+
+If you build your own copy, link it to your own Unity Cloud project (**Edit > Project Settings > Services**), because the codes come from Unity Relay.
 
 Controls and recipes are in [HOW TO PLAY](<Assets/CookingTrain/HOW TO PLAY.md>).
 
 ## Status
 
-Version 0.2 rebuilds the look of the train and the cooking, driving, cold, weapons and interface. It passes automated runs with up to four players on one computer, but difficulty has not been balanced through real play yet.
+Version 0.3 adds online play with a train code and makes sure nobody gets stuck on the furniture. It passes automated runs with up to four players through the online service, but difficulty has not been balanced through real play yet.
+
+## Online play and privacy
+
+Online trains use Unity Relay. The game signs in to Unity without a name or an email, and Unity handles the connection data. **Ride alone** does not go online.
 
 ## Credits
 

@@ -74,9 +74,10 @@ namespace CookingTrain
             Ui.Label(titlePage, "COOKING\nTRAIN", 84, Ui.Bone, TL, TL, new Vector2(52, -40), new Vector2(520, 190), TextAnchor.UpperLeft, true).Shadow().lineSpacing = .84f;
             Ui.Label(titlePage, "Europe, the second winter without a sun. The line still runs.", 21, Ui.BoneDim, TL, TL, new Vector2(56, -206), new Vector2(520, 26)).Shadow();
             var g = Ui.Device(titlePage, "ui_device_title", TL, TL, new Vector2(44, -246)); float y = -16;
-            void Item(string s, string k, System.Action a) { Ui.Button(g, s, 29, TL, TL, new Vector2(8, y), new Vector2(304, 44), a, false, k); y -= 54; }
-            Item("HOST A TRAIN", "", () => { SaveData.Save(); if (Session.I.Host()) Show(Page.Connecting); else Show(Page.Title); });
+            void Item(string s, string k, System.Action a) { Ui.Button(g, s, 28, TL, TL, new Vector2(8, y), new Vector2(304, 40), a, false, k); y -= 45; }
+            Item("HOST A TRAIN", "", () => { SaveData.Save(); Session.I.HostOnline(); Show(Page.Connecting); });
             Item("JOIN A TRAIN", "", () => Show(Page.Join));
+            Item("RIDE ALONE", "", () => { SaveData.Save(); if (Session.I.Host()) Show(Page.Connecting); else Show(Page.Title); });
             Item("JOURNAL", "", () => { back = Page.Title; Show(Page.Skills); });
             Item("SETTINGS", "", () => { back = Page.Title; Show(Page.Settings); });
             Item("QUIT", "", Application.Quit);
@@ -91,11 +92,11 @@ namespace CookingTrain
         {
             var p = Screen1("Join a train", "ui_device_title", out joinPage);
             Ui.Label(p, "YOUR NAME", 18, Ui.AmberDim, TL, TL, new Vector2(20, -64), new Vector2(280, 22)); nameField = Ui.Field(p, SaveData.Current.playerName, TL, TL, new Vector2(18, -86), new Vector2(284, 36), 14);
-            Ui.Label(p, "HOST ADDRESS", 18, Ui.AmberDim, TL, TL, new Vector2(20, -132), new Vector2(280, 22)); address = Ui.Field(p, SaveData.Current.lastAddress, TL, TL, new Vector2(18, -154), new Vector2(284, 36), 64);
-            Ui.Label(p, "The host finds their address in the pause menu.", 17, Ui.AmberDim, TL, TL, new Vector2(20, -196), new Vector2(286, 22));
+            Ui.Label(p, "TRAIN CODE", 18, Ui.AmberDim, TL, TL, new Vector2(20, -132), new Vector2(280, 22)); address = Ui.Field(p, "", TL, TL, new Vector2(18, -154), new Vector2(284, 36), 64);
+            Ui.Label(p, "The host finds it in the pause menu.", 17, Ui.AmberDim, TL, TL, new Vector2(20, -196), new Vector2(286, 22));
             Ui.Button(p, "JOIN", 28, BL, BL, new Vector2(8, 12), new Vector2(148, 44), () =>
             {
-                SaveData.Current.playerName = nameField.text; SaveData.Current.lastAddress = address.text; SaveData.Save();
+                SaveData.Current.playerName = nameField.text; SaveData.Save();
                 if (Session.I.Join(address.text)) Show(Page.Connecting); else Show(Page.Title);
             });
             Ui.Button(p, "BACK", 28, BR, BR, new Vector2(-8, 12), new Vector2(148, 44), () => Show(Page.Title));
@@ -125,7 +126,7 @@ namespace CookingTrain
 
         // ---- Pause ---------------------------------------------------------------------------------------------
 
-        Text pauseInfo; UiButton pauseSkills;
+        Text pauseInfo, pauseCode; UiButton pauseSkills, copy;
         void BuildPause()
         {
             var p = Screen1("The train does not wait", "ui_device", out pausePage); float y = -72;
@@ -134,12 +135,15 @@ namespace CookingTrain
             pauseSkills = Item("JOURNAL", "", () => { back = Page.Pause; Show(Page.Skills); });
             Item("SETTINGS", "", () => { back = Page.Pause; Show(Page.Settings); });
             Item("LEAVE THE TRAIN", "", () => Session.I.Leave());
-            pauseInfo = Ui.Label(p, "", 21, Ui.AmberDim, BL, BL, new Vector2(22, 18), new Vector2(490, 90), TextAnchor.LowerLeft);
+            Item("I AM STUCK", "", () => { Show(Page.None); PlayerController.Local.FreeMe(); });
+            pauseInfo = Ui.Label(p, "", 21, Ui.AmberDim, BL, BL, new Vector2(22, 18), new Vector2(490, 60), TextAnchor.LowerLeft);
+            pauseCode = Ui.Label(p, "", 34, Ui.Amber, BL, BL, new Vector2(22, 72), new Vector2(360, 42), TextAnchor.LowerLeft); copy = Ui.Button(p, "COPY", 24, BR, BR, new Vector2(-10, 70), new Vector2(130, 40), () => { GUIUtility.systemCopyBuffer = Session.Code; copy.Label.text = "COPIED"; });
         }
         void RefreshPause()
         {
             var net = Unity.Netcode.NetworkManager.Singleton; bool host = net != null && net.IsHost;
-            pauseInfo.text = (host ? $"Friends on your network can join at {Session.LocalAddress()}\n" : "") + "The game keeps running while this is open.";
+            bool coded = Session.Code != ""; pauseCode.text = coded ? "TRAIN CODE  " + Session.Code : ""; copy.gameObject.SetActive(coded); copy.Label.text = "COPY";
+            pauseInfo.text = (coded ? "Anyone with the code can join, from anywhere.\n" : host ? $"No train code. People on your network can join at {Session.LocalAddress()}\n" : "") + "The game keeps running while this is open.";
             bool depot = GameManager.I != null && GameManager.I.CurPhase.Value is Phase.Depot or Phase.GameOver;
             pauseSkills.interactable = depot; pauseSkills.Key.text = depot ? "" : "AT THE DEPOT";
         }
@@ -194,11 +198,12 @@ namespace CookingTrain
             CameraTaken = !game;
             if (page == Page.Connecting)
             {
-                connectClock += Time.unscaledDeltaTime; connectText.text = "WAITING FOR THE SIGNAL" + new string('.', (int)(connectClock * 2) % 4);
-                if (game) { connectClock = 0; Show(Page.None); }
-                else if (connectClock > 15f) { connectClock = 0; Session.I.Leave("No answer from that address."); }
+                connectClock += Time.unscaledDeltaTime; connectText.text = (Session.Stage != "" ? Session.Stage : "RAISING STEAM") + new string('.', (int)(connectClock * 2) % 4);
+                if (game && !Session.Working) { connectClock = 0; Show(Page.None); if (Session.Code != "" && Unity.Netcode.NetworkManager.Singleton.IsHost) OnAnnounced($"Train code {Session.Code}. Anyone who types it can join.", false); else if (Session.Fallback != "") OnAnnounced(Session.Fallback, true); }
+                else if (connectClock > 60f && Session.I != null) { connectClock = 0; Session.I.Leave("Nobody answered."); }
+                else if (!game && !Session.Working && Session.Notice != "" && connectClock > .5f) { connectClock = 0; Show(Page.Title); }
             }
-            if (game && page is Page.Title or Page.Join && game) Show(Page.None);
+            if (game && !Session.Working && page is Page.Title or Page.Join && game && !Session.Working) Show(Page.None);
             if (game && GameInput.Pause.WasPressedThisFrame()) { if (page == Page.None && WorkStation.Current != null) WorkStation.Current.Leave(); else Show(page == Page.None ? Page.Pause : Page.None); }
 
             bool voting = game && GameManager.I.CurPhase.Value == Phase.Reward, ended = game && GameManager.I.CurPhase.Value == Phase.GameOver;

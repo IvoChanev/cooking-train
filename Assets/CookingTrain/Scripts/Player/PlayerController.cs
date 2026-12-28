@@ -9,7 +9,9 @@ namespace CookingTrain
     {
         public static PlayerController Local { get; private set; }
 
-        const float Walk = 3.3f, Run = 5.1f, Gravity = -17f, JumpSpeed = 5.2f, EyeHeight = 1.62f, UseRange = 2.5f;
+        /// <summary>High enough to hop a bench, too low to land on a counter, where the curved ceiling would hold you.</summary>
+        public const float Gravity = -17f, JumpSpeed = 4.8f, StepUp = .35f;
+        const float Walk = 3.3f, Run = 5.1f, EyeHeight = 1.62f, UseRange = 2.5f;
 
         public Interactable Target { get; private set; }
         public InteractInfo TargetInfo { get; private set; }
@@ -46,6 +48,8 @@ namespace CookingTrain
         /// <summary>Automated runs answer every timing dial with this score instead of playing it. Below 0 plays it for real.</summary>
         public static float TestSkill = -1f;
 #endif
+        /// <summary>How often this player had to be freed.</summary>
+        public static int Rescues;
 
         // Lever being held, and how long the drop key has been down
         public Interactable Gripped { get; private set; }
@@ -58,13 +62,13 @@ namespace CookingTrain
         float yaw = 180f, pitch, vy, fireClock, sendClock, holdClock, stepClock, bob, sway, aimBlend;
         bool holdConsumed, grounded, wasSeated; int spectate; Interactable holding;
         readonly RaycastHit[] hits = new RaycastHit[24];
-        Pose sent;
+        Pose sent; Footing footing; float freeClock;
 
         public override void OnNetworkSpawn()
         {
             me = GetComponent<PlayerCharacter>(); cc = GetComponent<CharacterController>();
             if (!IsOwner) { cc.enabled = false; enabled = false; return; }
-            Local = this; cam = RetroCamera.I.Cam;
+            Local = this; cam = RetroCamera.I.Cam; footing = new Footing(transform);
             me.Hurt += d => { FxManager.LocalHurt(d); kickVel += new Vector2(Random.Range(20f, 45f), Random.Range(-40f, 40f)); if (WorkStation.Current != null) WorkStation.Current.Leave(); };
         }
 
@@ -75,8 +79,11 @@ namespace CookingTrain
             if (cc != null) cc.enabled = false;
             transform.position = pos; yaw = newYaw; pitch = 0; vy = 0;
             if (cc != null && !me.Busy) cc.enabled = true;
-            Push(true);
+            footing?.Moved(); Push(true);
         }
+
+        /// <summary>The way out for anyone who is wedged: back to the last place they could walk.</summary>
+        public void FreeMe() { if (me.Busy || Time.time < freeClock) return; freeClock = Time.time + 3f; footing.Out(out var p); Teleport(p, yaw); }
 
         /// <summary>Turns the view toward a point. Used by automated checks.</summary>
         public void LookAt(Vector3 p)
@@ -184,14 +191,15 @@ namespace CookingTrain
             if (transform.position.y < TrainLayout.PlatformTopY - .4f) speed *= .72f; // knee-deep snow
             var dir = Quaternion.Euler(0, yaw, 0) * new Vector3(m.x, 0, m.y) * speed;
 
-            grounded = cc.isGrounded;
+            grounded = cc.isGrounded; cc.stepOffset = grounded ? StepUp : .02f;
             if (grounded && vy < 0) vy = -2f;
-            if (grounded && input && GameInput.Jump.WasPressedThisFrame()) vy = JumpSpeed;
+            if ((grounded || footing.Hanging) && input && GameInput.Jump.WasPressedThisFrame()) vy = JumpSpeed;
             vy += Gravity * dt;
             var v = dir + Vector3.up * vy;
             // Anything not on the train is standing on a world that rushes backwards.
-            if (!TrainLayout.OnTrain(transform.position) && transform.position.y < TrainLayout.FloorY + .4f) v += Vector3.back * GameManager.I.ViewSpeed;
+            bool drifting = !TrainLayout.OnTrain(transform.position) && transform.position.y < TrainLayout.FloorY + .4f && GameManager.I.ViewSpeed > .05f; if (drifting) v += Vector3.back * GameManager.I.ViewSpeed;
             cc.Move(v * dt);
+            if (footing.Tick(dt, cc.isGrounded, dir, drifting, out var way)) { float y = yaw, look = pitch; Teleport(way, y); pitch = look; Rescues++; }
             PlanarSpeed = grounded ? dir.magnitude : 0f;
 
             if (PlanarSpeed > .5f)
@@ -265,7 +273,7 @@ namespace CookingTrain
             if (GameInput.Drop.IsPressed()) { dropClock += dt; PlaceHold = Mathf.Clamp01(dropClock / Careful); if (dropClock > Careful) PlaceSpot = WorldItem.RestingPoint(AimSpot()); return; }
             bool place = dropClock > Careful; dropClock = -1; PlaceHold = 0; Armed = Armed && !place;
             var at = place ? AimSpot() : transform.position + Vector3.up * .5f + Quaternion.Euler(0, yaw, 0) * Vector3.forward * .55f;
-            if (!place) { var to = Quaternion.Euler(0, yaw, 0) * Vector3.forward; if (Physics.Raycast(transform.position + Vector3.up * .9f, to, out var w, .75f, ~0, QueryTriggerInteraction.Ignore)) at = transform.position + Vector3.up * .5f + to * Mathf.Max(0, w.distance - .22f); }
+            if (!place) { var to = Quaternion.Euler(0, yaw, 0) * Vector3.forward; if (Physics.Raycast(transform.position + Vector3.up * .9f, to, out var w, .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) at = transform.position + Vector3.up * .5f + to * Mathf.Max(0, w.distance - .22f); }
             me.DropRpc(at); AudioManager.Play(Sfx.Pickup, transform.position, .5f, .8f); SwingT = .55f;
         }
 
@@ -278,7 +286,7 @@ namespace CookingTrain
                 for (int i = 0, n = Physics.RaycastNonAlloc(eye, fwd, hits, 2.4f, ~0, QueryTriggerInteraction.Ignore); i < n; i++)
                 {
                     var c = hits[i].collider;
-                    if (hits[i].distance >= near || c.GetComponentInParent<PlayerCharacter>() || c.GetComponentInParent<WorldItem>()) continue;
+                    if (hits[i].distance >= near || c.name == Footing.KeepOff || c.GetComponentInParent<PlayerCharacter>() || c.GetComponentInParent<WorldItem>()) continue;
                     near = hits[i].distance; hit = true;
                 }
                 return hit ? eye + fwd * (near - .12f) + Vector3.up * .1f : eye + fwd * 1.3f;

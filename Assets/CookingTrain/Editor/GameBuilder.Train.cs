@@ -137,11 +137,26 @@ namespace CookingTrain.EditorTools
 
         // ---- Assembly ------------------------------------------------------------------------------------------
 
+        static GameObject keepOff;
+        /// <summary>Nobody can stand on a counter, crate or bunk: the ceiling curves down there and would hold them. Hands, items and bullets pass.</summary>
+        static void KeepOffFurniture()
+        {
+            Col(keepOff, V(1.35f, FY + 1.35f, -16.37f), V(.7f, 2.7f, 1.26f)); // luggage stacked in the corner
+            Col(keepOff, V(1.42f, FY + 1.35f, 10.13f), V(.6f, 2.7f, 1.54f)); // between the driver's seat and the brake
+            foreach (var b in train.GetComponentsInChildren<BoxCollider>(true))
+            {
+                if (b.isTrigger || b.gameObject == keepOff || b.gameObject == panes) continue; Vector3 c = b.transform.TransformPoint(b.center), s = b.transform.TransformVector(b.size); s = V(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)); float top = c.y + s.y / 2;
+                if (TrainLayout.CarAt(V(0, FY + 1, c.z)) < 0 || Mathf.Abs(c.x) < .5f || top < FY + .5f || top > FY + 1.95f || s.x < .2f) continue;
+                Col(keepOff, V(c.x, (top + TrainLayout.CeilY) / 2, c.z), V(s.x, TrainLayout.CeilY - top, s.z));
+            }
+        }
+
         static void BuildTrain(Transform game)
         {
             train = Obj("Train", game).transform; solids = Obj("Colliders", train).transform; panes = Obj("Panes", train); panes.layer = 2; // glass stops people and falling things, not bullets
+            keepOff = Obj(Footing.KeepOff, train); keepOff.layer = 2; // stops people only
              wheels.Clear(); rods.Clear(); radii.Clear(); var glass = new MeshKit();
-            BuildLocomotive(); BuildCab(glass); BuildKitchen(glass); BuildSleeper(glass); BuildGaps();
+            BuildLocomotive(); BuildCab(glass); BuildKitchen(glass); BuildSleeper(glass); KeepOffFurniture(); BuildGaps();
             var g = Obj("Glass", train); g.AddComponent<MeshFilter>().sharedMesh = SaveMesh(glass.Build("Train_Glass", out var ms), "Train_Glass"); var gr = g.AddComponent<MeshRenderer>(); gr.sharedMaterials = ms; Plain(gr);
             float[] bogies = { -15.4f, -8.6f, -3.4f, 3.4f, 9.4f }; Model("Bogies", train, k => { foreach (var z in bogies) Bogie(k, z); foreach (var z in new[] { 13f, 14.75f, 16.5f }) k.Tube(V(-.8f, .935f, z), .09f, .09f, 1.6f, 8, M("p_iron"), AlongX); k.Tube(V(-.8f, .56f, 18.6f), .06f, .06f, 1.6f, 8, M("p_iron"), AlongX); });
             foreach (var z in bogies) foreach (var x in Both) { Wheel(x * .74f, z - .5f, .42f, false); Wheel(x * .74f, z + .5f, .42f, false); }
@@ -203,6 +218,7 @@ namespace CookingTrain.EditorTools
             Glow(train, V(0, 4.25f, 19.4f), new Color(1f, .93f, .78f), 5.2f, .85f, -1); foreach (var x in Both) foreach (var y in new[] { 1.05f, 1.42f }) Glow(train, V(x * 1.41f, y, 20.56f), new Color(1f, .9f, .68f), 1.5f, .6f, -1);
             Lamp(train, V(0, 3.4f, 22.4f), new Color(1f, .88f, .66f), 2.6f, 27f, -1, .04f);
             Solid(V(0, 2.2f, 16f), V(3.3f, 3f, 7.6f)); Solid(V(0, .8f, 20.3f), V(3f, 1f, 1.2f));
+            Col(keepOff, V(0, 1.85f, 16.55f), V(4.1f, 4.1f, 8.8f)); // people are kept off the ledges of the streamlining, where they would wedge
         }
 
         static void BuildGaps()

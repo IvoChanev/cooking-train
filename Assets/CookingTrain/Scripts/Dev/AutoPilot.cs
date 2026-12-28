@@ -36,7 +36,7 @@ namespace CookingTrain
         IEnumerator Run(string name)
         {
             yield return null; yield return null;
-            var routine = name switch { "loop" => FullRun(), "combat" => Combat(), "survival" => Survival(), "tourin" => TourInside(), "tourout" => TourOutside(), "host" => CoopHost(), "client" => CoopClient(), "input" => RealInput(), "drive" => Driving(), "audit" => Audit(), "look" => Look(), "hands" => HandTour(), "cook" => CookTour(), "crewhost" => CrewHost(), "bedhost" => BedHost(), "bed1" => Beds(1), "bed2" => Beds(2), "bed3" => Beds(3), "crew1" => Crew(1), "crew2" => Crew(2), "crew3" => Crew(3), "crewfull" => Refused(6.5f, "full"), "nohost" => Refused(1f, "No train answered"), _ => null };
+            var routine = name switch { "loop" => FullRun(), "combat" => Combat(), "survival" => Survival(), "tourin" => TourInside(), "tourout" => TourOutside(), "host" => CoopHost(), "client" => CoopClient(), "input" => RealInput(), "drive" => Driving(), "audit" => Audit(), "look" => Look(), "hands" => HandTour(), "cook" => CookTour(), "crewhost" => CrewHost(), "bedhost" => BedHost(), "bed1" => Beds(1), "bed2" => Beds(2), "bed3" => Beds(3), "crew1" => Crew(1), "crew2" => Crew(2), "crew3" => Crew(3), "crewfull" => Refused(6.5f, "full"), "nohost" => Refused(1f, "No train answered"), "badcode" => Refused(1f, "No train has that code"), "offline" => Offline(), "codes" => Codes(), "stuck" => Arg("-ct-part") == "station" ? StuckStation() : Stuck(), "wedge" => Wedge(), _ => null };
             var watchdog = StartCoroutine(Watchdog(float.Parse(Arg("-ct-limit", "100"))));
             yield return routine; StopCoroutine(watchdog); Finish();
         }
@@ -44,7 +44,15 @@ namespace CookingTrain
         void Finish() { Log($"DONE passed={passed} failed={failed}"); Application.Quit(failed > 0 ? 1 : 0); }
 
         IEnumerator Until(Func<bool> f, float seconds, string what) { float t = 0; while (!f() && t < seconds) { t += Time.unscaledDeltaTime; yield return null; } Check(what, f()); }
-        IEnumerator Host() { PlayerController.TestSkill = 1f; Check("host starts", Session.I.Host(port), Session.Notice); yield return Until(() => Me != null && Ctl != null && G.IsSpawned && Dispenser.Crates.Count == 5, 10, "player spawned"); yield return new WaitForSecondsRealtime(.3f); }
+        IEnumerator Host() { PlayerController.TestSkill = 1f; if (Online) yield return HostTest(); else Check("host starts", Session.I.Host(port), Session.Notice); yield return Until(() => Me != null && Ctl != null && G.IsSpawned && Dispenser.Crates.Count == 5, 10, "player spawned"); yield return new WaitForSecondsRealtime(.3f); }
+        static bool Online => Array.IndexOf(Environment.GetCommandLineArgs(), "-ct-online") >= 0; string CodeFile => Path.Combine(outDir, $"code_{port}.txt");
+        /// <summary>Hosts through the relay and leaves the code where the other copies of the game can find it.</summary>
+        IEnumerator HostTest() { if (File.Exists(CodeFile)) File.Delete(CodeFile); float t = Time.realtimeSinceStartup; Session.I.HostOnline(); yield return Until(() => !Session.Working && Session.Code != "", 30, "train is online"); Log($"code {Session.Code} after {Time.realtimeSinceStartup - t:0.0}s {Session.Fallback}"); File.WriteAllText(CodeFile, Session.Code); }
+        IEnumerator JoinTest()
+        {
+            if (!Online) { Check("join starts", Session.I.Join($"127.0.0.1:{port}"), Session.Notice); yield break; }
+            float t = 0; while (!(File.Exists(CodeFile) && (DateTime.Now - File.GetLastWriteTime(CodeFile)).TotalSeconds < 60) && t < 40) { t += Time.unscaledDeltaTime; yield return null; } yield return new WaitForSecondsRealtime(.3f); string c = File.ReadAllText(CodeFile); c = c.Substring(0, 3).ToLower() + " " + c.Substring(3); t = Time.realtimeSinceStartup; Check("join starts", Session.I.Join(c), Session.Notice); while (Session.Working && Session.Notice == "" && Time.realtimeSinceStartup - t < 40) yield return null; Log($"joined after {Time.realtimeSinceStartup - t:0.0}s {Session.Notice}");
+        }
         IEnumerator Shot(string n) { yield return new WaitForEndOfFrame(); if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) ScreenCapture.CaptureScreenshot(Path.Combine(outDir, n + ".png")); yield return new WaitForSecondsRealtime(.15f); }
 
         static T Find<T>(Func<T, bool> f = null) where T : Interactable => Interactable.All.OfType<T>().First(x => f == null || f(x));
@@ -167,7 +175,7 @@ namespace CookingTrain
             IEnumerator Press(UnityEngine.InputSystem.Key k, float hold = .08f) { Keys(k); yield return new WaitForSecondsRealtime(hold); Keys(); yield return new WaitForSecondsRealtime(.12f); }
             yield return new WaitForSecondsRealtime(1f); var button = FindObjectsByType<UiButton>(FindObjectsSortMode.None).First(b => b.Label.text.Equals("Host a train", StringComparison.OrdinalIgnoreCase)); Vector2 at = RectTransformUtility.WorldToScreenPoint(null, ((RectTransform)button.transform).TransformPoint(((RectTransform)button.transform).rect.center));
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at }); yield return null; yield return null; UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); yield return null; yield return null; UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at });
-            yield return Until(() => Me != null && Ctl != null && Dispenser.Crates.Count == 5, 8, "clicking Host starts a game"); yield return new WaitForSecondsRealtime(.5f); Check("player has control", UIManager.GameplayInput);
+            yield return Until(() => Me != null && Ctl != null && Dispenser.Crates.Count == 5, 8, "clicking Host starts a game"); yield return Until(() => UIManager.GameplayInput, 20, "player has control"); Check("clicking Host gives a code", Session.Code.Length >= 6 || Session.Fallback != "", Session.Code + Session.Fallback);
             Ctl.Teleport(new Vector3(0, 1.25f, -2f), 0); yield return null; float z = Me.Position.z; Keys(UnityEngine.InputSystem.Key.W); yield return new WaitForSecondsRealtime(.8f); Keys(); yield return null; Check("W walks forward", Me.Position.z - z > 1.6f, $"{Me.Position.z - z:0.0} m"); z = Me.Position.z; Keys(UnityEngine.InputSystem.Key.W, UnityEngine.InputSystem.Key.LeftShift); yield return new WaitForSecondsRealtime(3f); Keys(); yield return null; Check("closed door stops you", Me.Position.z > 4.2f && Me.Position.z < 5.1f, Me.Position.z.ToString("0.00"));
             float yaw = Ctl.Yaw; UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at, delta = new Vector2(120, 0) }); yield return null; yield return null; Check("mouse turns the view", Mathf.Abs(Ctl.Yaw - yaw) > 3f, $"{Ctl.Yaw - yaw:0.0}"); UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at });
             var door = Door.All.First(d => d.Car == 1 && d.transform.position.z > 0); Ctl.Teleport(new Vector3(0, 1.25f, 3.6f), 0); Ctl.LookAt(new Vector3(0, 2.3f, 5f)); yield return null; yield return null; Check("door prompt", Ctl.Target == door, Ctl.TargetInfo.Text); yield return Press(UnityEngine.InputSystem.Key.E); Check("E opens the door", door.Open.Value); yield return new WaitForSecondsRealtime(.6f);
@@ -196,7 +204,7 @@ namespace CookingTrain
         Bunk Bed(int i) => Interactable.All.OfType<Bunk>().OrderBy(b => b.UsePoint.z).ThenBy(b => b.UsePoint.x).ThenBy(b => b.UsePoint.y).ElementAt(i);
         IEnumerator Crew(int i)
         {
-            yield return new WaitForSecondsRealtime(2f + i * .7f); Check("join starts", Session.I.Join("127.0.0.1", port), Session.Notice); yield return Until(() => Me != null && Ctl != null && PlayerCharacter.All.Count == 4, 20, "sees all four"); yield return Until(() => G.CurPhase.Value == Phase.Travel, 25, "leaves with the train"); yield return new WaitForSecondsRealtime(.5f + i * .3f);
+            yield return new WaitForSecondsRealtime(2f + i * .7f); yield return JoinTest(); yield return Until(() => Me != null && Ctl != null && PlayerCharacter.All.Count == 4, 20, "sees all four"); yield return Until(() => G.CurPhase.Value == Phase.Travel, 25, "leaves with the train"); yield return new WaitForSecondsRealtime(.5f + i * .3f);
             // A teleport reaches the host a tick later than the use call would, so let the position settle as walking would.
             var bed = Bed(i); Ctl.Teleport(new Vector3(0, F, bed.UsePoint.z), 0); float settle = float.Parse(Arg("-ct-wait", "0.4"), System.Globalization.CultureInfo.InvariantCulture); if (settle > 0) yield return new WaitForSecondsRealtime(settle); else Ctl.Teleport(new Vector3(0, F, 9f), 0); yield return Use(bed); yield return new WaitForSecondsRealtime(.4f); Check("asleep", Me.BunkIndex.Value >= 0, $"bunk {Me.BunkIndex.Value}, prompt {bed.Query(Me).Text}"); yield return Until(() => G.Warp.Value, 20, "skips time"); yield return new WaitForSecondsRealtime(2f); if (i == 1) { Me.LeaveSeatRpc(); yield return Until(() => Me.BunkIndex.Value < 0, 3, "gets up"); } else yield return Until(() => !G.Warp.Value, 6, "skip ended");
             if (i == 2) { yield return new WaitForSecondsRealtime(1.5f); Session.I.Leave(); yield return Until(() => Me == null, 5, "left"); } else yield return Until(() => PlayerCharacter.All.Count == 3, 10, "sees one leave");
@@ -209,7 +217,7 @@ namespace CookingTrain
         }
         IEnumerator Beds(int i)
         {
-            yield return new WaitForSecondsRealtime(2f + i * .7f); Check("join starts", Session.I.Join("127.0.0.1", port), Session.Notice); yield return Until(() => Me != null && Ctl != null && PlayerCharacter.All.Count == 4, 20, "sees all four"); yield return Until(() => G.CurPhase.Value == Phase.Travel, 25, "leaves with the train");
+            yield return new WaitForSecondsRealtime(2f + i * .7f); yield return JoinTest(); yield return Until(() => Me != null && Ctl != null && PlayerCharacter.All.Count == 4, 20, "sees all four"); yield return Until(() => G.CurPhase.Value == Phase.Travel, 25, "leaves with the train");
             var bed = Bed(i); int tries = 0, late = 0, stuck = 0; float end = Time.realtimeSinceStartup + 28f;
             while (Time.realtimeSinceStartup < end)
             {
@@ -220,7 +228,7 @@ namespace CookingTrain
             }
             Check("nobody stuck", stuck == 0, $"TRIES {tries}, refused at once {late}, stuck {stuck}");
         }
-        IEnumerator Refused(float after, string expect) { yield return new WaitForSecondsRealtime(after); Session.I.Join("127.0.0.1", port); yield return Until(() => Session.Notice != "", 40, "told why"); Check("in plain words", Session.Notice.Contains(expect), Session.Notice); yield return new WaitForSecondsRealtime(1f); Check("back at the menu", Me == null); }
+        IEnumerator Refused(float after, string expect) { yield return new WaitForSecondsRealtime(after); if (Arg("-ct-code") != null) Session.I.Join(Arg("-ct-code")); else if (Online) yield return JoinTest(); else Session.I.Join($"127.0.0.1:{port}"); yield return Until(() => Session.Notice != "", 40, "told why"); Check("in plain words", Session.Notice.Contains(expect), Session.Notice); yield return new WaitForSecondsRealtime(1f); Check("back at the menu", Me == null); }
 
         IEnumerator CoopHost()
         {
@@ -232,7 +240,7 @@ namespace CookingTrain
 
         IEnumerator CoopClient()
         {
-            yield return new WaitForSecondsRealtime(3f); Check("join starts", Session.I.Join("127.0.0.1", port), Session.Notice); yield return Until(() => Me != null && Ctl != null && G.IsSpawned && PlayerCharacter.All.Count == 2 && Dispenser.Crates.Count == 5, 20, "client spawned"); yield return Until(() => G.CurPhase.Value == Phase.Travel, 15, "client sees departure"); yield return new WaitForSecondsRealtime(.8f);
+            yield return new WaitForSecondsRealtime(3f); yield return JoinTest(); yield return Until(() => Me != null && Ctl != null && G.IsSpawned && PlayerCharacter.All.Count == 2 && Dispenser.Crates.Count == 5, 20, "client spawned"); yield return Until(() => G.CurPhase.Value == Phase.Travel, 15, "client sees departure"); yield return new WaitForSecondsRealtime(.8f);
             IEnumerator Go(Interactable t) { yield return Use(t); yield return new WaitForSecondsRealtime(.35f); }
             var other = PlayerCharacter.All.First(p => p != Me); Ctl.Teleport(new Vector3(0, 1.25f, 9.8f), 0); Ctl.LookAt(other.Position + Vector3.up); yield return new WaitForSecondsRealtime(.6f); yield return Shot("coop_client"); yield return Go(Find<CoalBunker>()); Check("coal arrived over the network", Me.Held.Value.Id == ItemId.Coal); yield return new WaitForSecondsRealtime(.6f); yield return Go(Find<Firebox>()); yield return new WaitForSecondsRealtime(1.2f); Ctl.Teleport(new Vector3(0, 1.25f, -1f), 0);
             yield return Until(() => Me.Life.Value == LifeState.Downed, 15, "client goes down"); yield return Until(() => Me.Life.Value == LifeState.Alive, 15, "client revived"); yield return Until(() => Enemy.All.Count > 0, 15, "client sees the tank"); yield return new WaitForSecondsRealtime(7f); Check("tank position replicates", Enemy.All.Count > 0 && Mathf.Abs(Enemy.All[0].transform.position.z) < 40, Enemy.All.Count > 0 ? Enemy.All[0].transform.position.ToString() : "gone");

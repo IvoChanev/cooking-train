@@ -32,7 +32,7 @@ namespace CookingTrain
             Vector3 best = from; float d = float.MaxValue;
             foreach (var h in Physics.RaycastAll(from + Vector3.up * .15f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore))
             {
-                if (h.distance >= d || h.collider.GetComponentInParent<PlayerCharacter>() || h.collider.GetComponentInParent<Enemy>() || h.collider.GetComponentInParent<WorldItem>()) continue;
+                if (h.distance >= d || h.collider.name == Footing.KeepOff || h.collider.GetComponentInParent<PlayerCharacter>() || h.collider.GetComponentInParent<Enemy>() || h.collider.GetComponentInParent<WorldItem>()) continue;
                 d = h.distance; best = h.point;
             }
             return best;

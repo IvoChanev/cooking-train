@@ -6,9 +6,9 @@ The winter of 1946 never ended. You run the last soup train from Warsaw to Marse
 
 Run `CookingTrain.exe` and choose **Host a train**. In Unity, use **Cooking Train > Open Game Scene** and press Play.
 
-To play together, one player hosts. The others choose **Join a train** and type the host's address, which the host sees in the pause menu (Esc). Everyone needs the same version of the game.
+To play together, one player hosts and gets a **train code**, such as KX7P2M. The others choose **Join a train** and type it. This works from any network, with nothing to set up. The code is on the tag at the depot and in the pause menu (Esc), where it can be copied. Friends can join at any time. Everyone needs the same version of the game.
 
-That address works on the same home network. Over the internet, the host must either forward UDP port 7777 or have everyone join the same VPN (Tailscale, Radmin VPN), then share the address that gives them. The host may need to allow the game through Windows Firewall.
+**Ride alone** starts without the internet. If hosting finds no internet, the train leaves without a code, and people on the same home network can join by typing the host's address from the pause menu instead of a code.
 
 The train stands at the depot until someone opens the regulator.
 
@@ -55,6 +55,8 @@ Everything burns if you leave it too long, and soup sticks if nobody stirs. Stor
 - **Tea:** the table in the sleeper has a few cups for each leg. A cup gives warmth and a little health.
 - **Sleep:** when everyone still standing is in a bunk, time runs 7 times faster. Food keeps cooking and the fire keeps burning, but the train slows for curves by itself. An attack, a dying fire or arrival wakes you.
 - **Planes:** climb to the roof gun. **Tanks:** use a Panzerfaust. **Ambush:** fight off the raiders and clear the barricade from the track.
+
+If you ever get wedged somewhere, keep pushing and the game sets you free, or choose **I am stuck** in the pause menu.
 
 ## Stops and runs
 

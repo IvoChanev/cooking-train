@@ -56,7 +56,7 @@ namespace CookingTrain
 
             string st = phase switch
             {
-                Phase.Depot => $"Warsaw depot\n{PlayerCharacter.All.Count} of {Session.MaxPlayers} aboard",
+                Phase.Depot => Session.Code != "" ? $"{PlayerCharacter.All.Count} of {Session.MaxPlayers} aboard\nTrain code {Session.Code}" : $"Warsaw depot\n{PlayerCharacter.All.Count} of {Session.MaxPlayers} aboard",
                 Phase.Station => $"{Route.Stops[g.Leg.Value]}: fed {g.CrowdFed.Value} of {g.CrowdTotal.Value}\n" + (g.DepartTimer.Value >= 0 ? $"Leaving in {Mathf.CeilToInt(g.DepartTimer.Value)}" : $"Storm in {Clock(g.PhaseTimer.Value)}"),
                 _ => ""
             };
